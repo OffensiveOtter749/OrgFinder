@@ -1,24 +1,40 @@
 # OrgFinder
 
-**Build an interactive org chart of any company from public data and your own directory.
+**OSINT organisation mapping: build an interactive org chart of any company from public sources.
 Free, open source, and it runs on your own computer.**
 
 ![Org chart view: departments, seniority tiers and the person inspector](docs/screenshot-chart.png)
 
-Type a company name. OrgFinder collects its leadership and public profiles from Wikidata, Wikipedia,
-the company's own website and web search. It sorts every person by department and seniority and draws a
-chart you can explore, edit and export. Import your CSV or JSON directory to complete it.
+In OSINT and reconnaissance work, one of the first questions about a company is *who works there, in which
+team, at what level?* OrgFinder automates that first pass. Type a company name, a Wikidata ID or a LinkedIn
+company URL: it collects people from Wikidata, Wikipedia, the company's own website and search-engine
+results for public profiles, sorts every person by department and seniority, and draws a chart you can
+explore, edit and export. Import your own CSV or JSON list to complete it.
 
-- **No API key, no account, nothing to pay.** One executable, or `python app.py`.
-- **Companies worldwide.** Sources in the company's own language; job titles recognised in English,
+- **Multi-source collection:** Wikidata (executives, founders, board), Wikipedia infoboxes in up to three
+  languages, the company's leadership pages, and public profiles found by search engines.
+- **Every finding is sourced:** each person links to the page it came from, so it can be checked.
+- **Companies worldwide:** sources in the company's own language; job titles recognised in English,
   French, German, Spanish, Italian, Portuguese, Dutch, Japanese, Korean and Chinese.
-- **Two views:** an org chart by department and seniority, and a radial graph with a focus mode.
-- **Edit everything:** names, titles, departments, seniority, profile links, emails and notes. Add people by hand.
-- **Import and export** CSV or JSON, with automatic deduplication.
-- **Private by design:** the server only listens on your computer, and charts stay in your browser.
-- **Optional SearXNG** for heavier web search, started with one double-click.
+- **Two views:** an org chart by department and seniority tier, and a radial graph with a focus mode.
+- **Edit and enrich:** names, titles, departments, seniority, profile links, emails and notes. Add people by hand.
+- **Import and export** CSV or JSON, with automatic deduplication, to feed your other tools.
+- **OPSEC-friendly:** no API key, no account, no third-party platform that sees your targets or results.
+  The server only listens on your computer, and charts stay in your browser.
+- **Low noise:** queries are spaced and capped, `robots.txt` is respected, and LinkedIn pages are never
+  fetched. An optional self-hosted **SearXNG** backend starts with one double-click.
 
 ![Graph view in the dark theme, focused on one department](docs/screenshot-graph.png)
+
+## Use cases
+
+- **Authorised red team and social-engineering assessments:** map the teams and roles a pretext could
+  target, and measure a client's exposure.
+- **Threat intelligence:** understand the structure of an organisation you track.
+- **Due diligence and investigative research:** see who leads a company and how it is organised.
+- **Your own organisation:** import your directory and get a chart you can explore and share.
+
+See [Responsible use](#responsible-use) before mapping a company.
 
 ## Quick start
 
@@ -328,15 +344,17 @@ bundled in `static/vendor/`, so the interface itself needs no CDN.
 
 ## Responsible use
 
-OrgFinder is meant for mapping your own organisation, client organisations that have authorised the
-work, and directories you are entitled to process. Most people found through search are private
-individuals:
+OrgFinder is an OSINT tool for lawful, authorised work: mapping your own organisation, client
+organisations that have authorised the engagement (with a written scope), and directories you are
+entitled to process. Most people found through search are private individuals:
 
+- Stay within the scope and rules of engagement agreed with your client.
 - Respect the terms of service of the sites behind your search results. LinkedIn's terms prohibit
   automated scraping. OrgFinder only reads search-engine results and never fetches LinkedIn pages.
 - If the GDPR applies to you, document your legal basis, keep exports only as long as needed,
   store them securely and delete them afterwards.
-- Do not use the output for unsolicited contact, mass messaging, or targeting individuals.
+- Do not use the output for unsolicited contact, mass messaging, harassment, or targeting individuals
+  outside an authorised engagement.
 - Keep request volumes low. The built-in pauses and page limits are there for that.
 
 ## License
