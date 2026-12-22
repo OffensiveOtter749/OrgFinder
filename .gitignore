@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/
+
+# Build output (packaging/build.py, PyInstaller)
+build/
+dist/
+*.spec
+
+# SearXNG writes this file next to settings.yml
+searxng/uwsgi.ini
+
+# Local files
+.env
+.DS_Store
+Thumbs.db

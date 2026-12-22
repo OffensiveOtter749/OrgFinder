@@ -1,0 +1,1524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OrgScrapper</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%231b1b1a'/%3E%3Crect x='12' y='6' width='8' height='6' rx='1' fill='white'/%3E%3Crect x='5' y='20' width='8' height='6' rx='1' fill='white'/%3E%3Crect x='19' y='20' width='8' height='6' rx='1' fill='white'/%3E%3Cpath d='M16 12v4M9 20v-4h14v4' stroke='white' stroke-width='1.6' fill='none'/%3E%3C/svg%3E" />
+  <script>
+    // Apply the saved (or system) theme before first paint.
+    (function () {
+      // Keep what was saved under the app's former name (OrgMapper).
+      try {
+        ['settings', 'chart'].forEach(function (k) {
+          var before = 'orgmapper.' + k + '.v1', now = 'orgscrapper.' + k + '.v1';
+          if (localStorage.getItem(now) === null && localStorage.getItem(before) !== null) {
+            localStorage.setItem(now, localStorage.getItem(before));
+            localStorage.removeItem(before);
+          }
+        });
+      } catch (e) { /* storage unavailable */ }
+      var t = null;
+      try { t = (JSON.parse(localStorage.getItem('orgscrapper.settings.v1') || '{}') || {}).theme; } catch (e) { /* ignore */ }
+      if (t !== 'light' && t !== 'dark') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+  <script src="/static/vendor/d3.min.js"></script>
+  <style>
+    :root {
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+      --bg: #f4f4f1; --surface: #ffffff; --surface-2: #fafaf8; --hover: #efefeb;
+      --border: #e2e2dd; --border-strong: #cdcdc6;
+      --ink: #1b1b1a; --ink-2: #53534e; --ink-3: #8b8b84;
+      --line: #c4c4bc; --dot: #d6d6cf;
+      --accent: #2450c8; --accent-hover: #1d43ad; --accent-weak: rgba(36, 80, 200, .14);
+      --warn: #94660a; --warn-bg: #fbf5e4; --err: #a8322d; --err-bg: #fbecea; --ok: #2f7a4a;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .05);
+      color-scheme: light;
+    }
+    [data-theme="dark"] {
+      --bg: #131313; --surface: #1b1b1b; --surface-2: #1f1f1f; --hover: #272727;
+      --border: #2c2c2c; --border-strong: #3a3a3a;
+      --ink: #e8e8e4; --ink-2: #a6a6a0; --ink-3: #74746f;
+      --line: #42423e; --dot: #262626;
+      --accent: #7393f0; --accent-hover: #8aa5f4; --accent-weak: rgba(115, 147, 240, .2);
+      --warn: #d8a83c; --warn-bg: #27220f; --err: #e2756d; --err-bg: #2b1918; --ok: #6cbf88;
+      --shadow: none;
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body { display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--ink);
+      font: 13px/1.45 var(--sans); -webkit-font-smoothing: antialiased; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    [hidden] { display: none !important; }
+    a { color: var(--accent); }
+    h1, h2, h3, p { margin: 0; }
+    .mono { font-family: var(--mono); }
+    .muted { color: var(--ink-3); }
+    .spacer { flex: 1; }
+    .row { display: flex; align-items: center; gap: 6px; }
+    .wrap { flex-wrap: wrap; }
+
+    /* ---------- controls */
+    .input { height: 28px; width: 100%; min-width: 0; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: 4px;
+      background: var(--surface); outline: none; font-size: 13px; }
+    .input::placeholder { color: var(--ink-3); }
+    .input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-weak); }
+    .input:disabled { opacity: .55; }
+    textarea.input { height: auto; min-height: 66px; padding: 6px 8px; line-height: 1.4; resize: vertical; }
+    select.input { padding: 0 4px; }
+    .btn { height: 28px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px;
+      border: 1px solid var(--border-strong); border-radius: 4px; background: var(--surface); color: var(--ink);
+      font-size: 12.5px; font-weight: 500; white-space: nowrap; text-decoration: none; cursor: pointer; }
+    .btn:hover:not(:disabled) { background: var(--hover); }
+    .btn:disabled { opacity: .45; cursor: default; }
+    .btn:focus-visible, .chip:focus-visible, .link-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    [data-theme="dark"] .btn-primary { color: #0f1424; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-ghost { border-color: transparent; background: transparent; }
+    .btn-icon { width: 28px; padding: 0; }
+    .btn-danger { color: var(--err); }
+    .btn svg { width: 14px; height: 14px; flex: none; }
+    .seg { display: inline-flex; height: 28px; border: 1px solid var(--border-strong); border-radius: 4px; overflow: hidden; flex: none; }
+    .seg > .btn { height: 26px; border: 0; border-radius: 0; }
+    .seg > * + * { border-left: 1px solid var(--border-strong) !important; }
+    .seg > .btn.on { background: var(--hover); font-weight: 600; }
+    .seg-label { display: inline-flex; align-items: center; padding: 0 8px; background: var(--surface-2); color: var(--ink-3); font-size: 12px; }
+    .link-btn { border: 0; padding: 0; background: none; color: var(--accent); cursor: pointer; text-decoration: underline;
+      text-underline-offset: 2px; text-decoration-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+    .link-btn:hover { text-decoration-color: currentColor; }
+    kbd { font: 11px var(--mono); padding: 0 4px; border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 3px; background: var(--surface-2); }
+
+    /* ---------- top bar */
+    .topbar { height: 48px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 12px;
+      background: var(--surface); border-bottom: 1px solid var(--border); }
+    .brand { display: flex; align-items: center; gap: 8px; height: 28px; padding-right: 14px; margin-right: 4px;
+      border-right: 1px solid var(--border); font-weight: 600; font-size: 13.5px; white-space: nowrap; }
+    .brand svg { width: 20px; height: 20px; }
+    .brand small { font-weight: 400; color: var(--ink-3); font-size: 12.5px; }
+    .map-form { display: flex; gap: 6px; flex: 0 1 360px; min-width: 170px; }
+    .pop-wrap { position: relative; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); flex: none; }
+    .dot.ok { background: var(--ok); } .dot.off { background: var(--warn); }
+    .popover { position: absolute; top: 34px; left: 0; z-index: 30; width: 340px; padding: 12px; background: var(--surface);
+      border: 1px solid var(--border-strong); border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, .12); }
+    .pop-title { margin-bottom: 8px; font: 600 10.5px var(--mono); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
+    .opt { display: grid; grid-template-columns: 16px 1fr; gap: 2px 8px; padding: 6px; margin: 0 -6px; border-radius: 4px; cursor: pointer; }
+    .opt:hover { background: var(--hover); }
+    .opt input { margin: 2px 0 0; accent-color: var(--accent); }
+    .opt b { font-weight: 600; font-size: 12.5px; }
+    .opt span { grid-column: 2; font-size: 11.5px; color: var(--ink-3); line-height: 1.35; }
+    .pop-sep { height: 1px; background: var(--border); margin: 10px 0; }
+    .help { font-size: 11.5px; color: var(--ink-2); line-height: 1.4; }
+    .filter { position: relative; width: 230px; flex: 0 1 230px; min-width: 120px; }
+    .filter .input { padding-right: 52px; }
+    .filter .count { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font: 11px var(--mono); color: var(--ink-3); pointer-events: none; }
+
+    /* ---------- sub bar */
+    .subbar { height: 36px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 12px;
+      background: var(--surface-2); border-bottom: 1px solid var(--border); font-size: 12px; }
+    .subbar .seg { height: 24px; } .subbar .seg > .btn { height: 22px; font-size: 12px; padding: 0 9px; }
+    .chips { flex: 1; min-width: 0; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip { height: 24px; flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; border: 1px solid transparent;
+      border-radius: 4px; background: none; color: var(--ink-2); font-size: 12px; cursor: pointer; white-space: nowrap; }
+    .chip:hover { background: var(--hover); }
+    .chip.on { background: var(--surface); border-color: var(--border-strong); color: var(--ink); }
+    .chip .n { font: 11px var(--mono); color: var(--ink-3); }
+    .sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; flex: none; }
+    .stats { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      font: 11px var(--mono); letter-spacing: .03em; text-transform: uppercase; color: var(--ink-3); }
+    .stats b { color: var(--ink); font-weight: 600; }
+    .stats .sep { margin: 0 7px; opacity: .6; }
+
+    /* ---------- notices */
+    .notices { flex: none; max-height: 132px; overflow: auto; background: var(--surface); border-bottom: 1px solid var(--border); }
+    .notice { display: flex; align-items: flex-start; gap: 10px; padding: 6px 12px; border-left: 3px solid var(--border-strong);
+      font-size: 12px; color: var(--ink-2); }
+    .notice + .notice { border-top: 1px solid var(--border); }
+    .notice.warn { border-left-color: var(--warn); background: var(--warn-bg); color: var(--ink); }
+    .notice.error { border-left-color: var(--err); background: var(--err-bg); color: var(--ink); }
+    .notice .lvl { width: 46px; flex: none; padding-top: 1px; font: 600 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+    .notice.warn .lvl { color: var(--warn); } .notice.error .lvl { color: var(--err); }
+    .notice .txt { flex: 1; }
+    .notice .x { border: 0; background: none; color: var(--ink-3); cursor: pointer; padding: 0 2px; font-size: 14px; line-height: 1; }
+    .notice .x:hover { color: var(--ink); }
+
+    /* ---------- workspace */
+    .workspace { flex: 1; min-height: 0; display: flex; }
+    .stage { position: relative; flex: 1; min-width: 0; overflow: hidden; background-color: var(--bg);
+      background-image: radial-gradient(circle, var(--dot) 1px, transparent 1.3px); background-size: 18px 18px; }
+    #chart { display: block; width: 100%; height: 100%; cursor: grab; }
+    #chart:active { cursor: grabbing; }
+    .empty { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -54%); width: min(460px, calc(100% - 48px));
+      padding: 22px 24px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; box-shadow: var(--shadow); }
+    .empty h1 { font-size: 17px; font-weight: 600; margin-bottom: 6px; }
+    .empty p { color: var(--ink-2); }
+    .empty .picks { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 12px; font-size: 12.5px; }
+    .empty hr { border: 0; border-top: 1px solid var(--border); margin: 16px 0 12px; }
+    .empty .fmt { margin-top: 6px; font: 11px var(--mono); color: var(--ink-3); }
+    .nomatch { position: absolute; top: 40%; left: 50%; transform: translateX(-50%); color: var(--ink-3); }
+    .legend { position: absolute; left: 12px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 4px 14px; max-width: calc(100% - 90px);
+      padding: 6px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 4px;
+      font: 11px var(--mono); color: var(--ink-3); }
+    .legend b { color: var(--ink); font-weight: 600; }
+    .zoomctl { position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; background: var(--surface);
+      border: 1px solid var(--border-strong); border-radius: 4px; overflow: hidden; }
+    .zoomctl button { width: 30px; height: 28px; border: 0; background: none; cursor: pointer; display: grid; place-items: center; color: var(--ink-2); }
+    .zoomctl button + button { border-top: 1px solid var(--border); }
+    .zoomctl button:hover { background: var(--hover); color: var(--ink); }
+    .zoomctl svg { width: 14px; height: 14px; }
+    .focusbar { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
+      padding: 4px 4px 4px 12px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 4px;
+      box-shadow: var(--shadow); font-size: 12px; white-space: nowrap; }
+    .loading { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center;
+      background: color-mix(in srgb, var(--bg) 72%, transparent); }
+    .loading-box { width: min(380px, calc(100% - 40px)); padding: 14px 16px; background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, .1); }
+    .loading-box b { font-weight: 600; }
+    .loading-box p { margin-top: 4px; font-size: 12px; color: var(--ink-2); }
+    .progress { position: relative; height: 2px; margin-top: 12px; background: var(--hover); overflow: hidden; }
+    .progress i { position: absolute; top: 0; bottom: 0; width: 30%; background: var(--accent); animation: slide 1.4s ease-in-out infinite; }
+    @keyframes slide { from { left: -30%; } to { left: 100%; } }
+    @media (prefers-reduced-motion: reduce) { .progress i { animation: none; left: 0; width: 100%; opacity: .5; } }
+
+    /* ---------- chart nodes (HTML inside foreignObject) */
+    .node-card { position: relative; height: 100%; display: flex; align-items: center; gap: 10px; padding: 0 10px 0 12px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 4px; cursor: pointer; box-shadow: var(--shadow); }
+    .node-card::before { content: ""; position: absolute; left: -1px; top: -1px; bottom: -1px; width: 3px; border-radius: 4px 0 0 4px; background: var(--c); }
+    .node-card:hover { border-color: var(--border-strong); }
+    .node-card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-weak); }
+    .card-text { flex: 1; min-width: 0; }
+    .card-name, .card-role, .dept-name, .dept-meta, .root-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .card-name { font-size: 12.5px; font-weight: 600; line-height: 1.25; }
+    .card-role { margin-top: 1px; font-size: 11.5px; line-height: 1.3; color: var(--ink-2); }
+    .card-tier { flex: none; font: 10.5px var(--mono); color: var(--ink-3); }
+    .av { display: block; flex: none; object-fit: cover; border-radius: 3px; background: var(--hover); }
+    .av-fb { display: grid; place-items: center; flex: none; border-radius: 3px; color: #fff; font-weight: 600; letter-spacing: .02em; }
+    .dept-node { height: 100%; display: flex; align-items: center; gap: 10px; padding: 0 10px 0 12px; background: var(--surface);
+      border: 1px solid var(--border-strong); border-radius: 4px; cursor: pointer; }
+    .dept-node:hover { background: var(--surface-2); }
+    .dept-node .sw { width: 10px; height: 10px; background: var(--c); }
+    .dept-text { flex: 1; min-width: 0; }
+    .dept-name { font-size: 12.5px; font-weight: 600; }
+    .dept-meta { font: 10.5px var(--mono); color: var(--ink-3); }
+    .dept-node svg { width: 14px; height: 14px; flex: none; color: var(--ink-3); }
+    .root-node { height: 100%; display: flex; align-items: center; gap: 12px; padding: 0 14px; border-radius: 4px;
+      background: var(--ink); color: var(--bg); }
+    .root-mark { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 3px; font-weight: 600;
+      background: color-mix(in srgb, var(--bg) 14%, transparent); }
+    .root-text { min-width: 0; }
+    .root-name { font-size: 15px; font-weight: 600; }
+    .root-meta { font: 11px var(--mono); opacity: .7; }
+    #chart .link { fill: none; stroke: var(--line); stroke-width: 1; }
+    #chart .tier-label { font: 600 9.5px var(--mono); letter-spacing: .06em; fill: var(--ink-3); }
+    #chart .tier-dot { fill: var(--bg); stroke-width: 1.5; }
+    #chart .dept-group { transition: opacity .2s; }
+    #chart .dept-group.dimmed { opacity: .14; }
+    /* graph view */
+    #chart .g-person { cursor: pointer; }
+    #chart .g-person circle { stroke: var(--surface); stroke-width: 1.5; }
+    #chart .g-person:hover circle { stroke: var(--ink); }
+    #chart .g-person.selected circle { stroke: var(--accent); stroke-width: 3; }
+    #chart .g-label { font: 11px var(--sans); fill: var(--ink-2); pointer-events: none; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
+    #chart .g-label.minor { display: none; }
+    #chart .dept-group.focused .g-label.minor { display: inline; }
+    #chart .g-dept { cursor: pointer; }
+    #chart .g-dept circle { fill: var(--surface); stroke-width: 2.5; }
+    #chart .g-dept text { font: 600 12px var(--sans); fill: var(--ink); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+    #chart .g-root rect { fill: var(--ink); }
+    #chart .g-root .ini { font: 600 13px var(--sans); fill: var(--bg); }
+    #chart .g-root .name { font: 600 13px var(--sans); fill: var(--ink); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
+
+    /* ---------- inspector */
+    .inspector { width: 320px; flex: none; display: flex; flex-direction: column; min-height: 0;
+      background: var(--surface); border-left: 1px solid var(--border); }
+    .insp-head { height: 40px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 8px 0 14px; border-bottom: 1px solid var(--border); }
+    .insp-head .title { font: 600 10.5px var(--mono); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
+    .insp-head .btn { height: 26px; font-size: 12px; }
+    .insp-body { flex: 1; overflow: auto; }
+    .sec { padding: 14px; border-bottom: 1px solid var(--border); }
+    .sec:last-child { border-bottom: 0; }
+    .sec h3 { margin-bottom: 8px; font: 600 10.5px var(--mono); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
+    .sec p + p { margin-top: 8px; }
+    .sec .lead { font-size: 15px; font-weight: 600; }
+    .kv { display: grid; grid-template-columns: 92px 1fr; gap: 5px 10px; margin: 0; font-size: 12.5px; }
+    .kv dt { color: var(--ink-3); }
+    .kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+    .kv .sw { margin-right: 6px; }
+    .steps { margin: 8px 0 0; padding-left: 18px; color: var(--ink-2); }
+    .steps li + li { margin-top: 4px; }
+    .steps b { color: var(--ink); font-weight: 600; }
+    .dist { display: grid; gap: 2px; }
+    .dist-row { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: 3px 8px; width: calc(100% + 12px); margin: 0 -6px;
+      padding: 4px 6px; border: 0; border-radius: 4px; background: none; text-align: left; font-size: 12.5px; cursor: pointer; }
+    .dist-row:hover { background: var(--hover); }
+    .dist-row.on { background: var(--hover); box-shadow: inset 2px 0 0 var(--accent); }
+    .dist-row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dist-row .n { font: 11px var(--mono); color: var(--ink-2); }
+    .dist-row .bar { grid-column: 2 / 4; height: 3px; border-radius: 2px; background: var(--hover); overflow: hidden; }
+    .dist-row .bar i { display: block; height: 100%; }
+    .tiers { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+    .tiers div { padding: 6px 8px; font: 11px var(--mono); color: var(--ink-3); }
+    .tiers div + div { border-left: 1px solid var(--border); }
+    .tiers b { display: block; font-size: 15px; color: var(--ink); font-family: var(--sans); }
+    .person-head { display: flex; gap: 12px; align-items: flex-start; }
+    .person-head .ph { flex: 1; min-width: 0; }
+    .person-head h2 { font-size: 16px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+    .person-head .role { margin-top: 2px; color: var(--ink-2); overflow-wrap: anywhere; }
+    .person-head .row { margin-top: 8px; gap: 4px; }
+    .badge { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border: 1px solid var(--border-strong); border-radius: 3px;
+      background: var(--surface-2); font: 10.5px var(--mono); color: var(--ink-2); }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 12px; }
+    .actions .full { grid-column: 1 / -1; }
+    .snippet { white-space: pre-line; color: var(--ink-2); font-size: 12.5px; }
+    .field { display: block; margin-bottom: 10px; }
+    .field > span { display: block; margin-bottom: 3px; font-size: 11.5px; color: var(--ink-3); }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
+    .mini { display: grid; grid-template-columns: 24px 1fr; gap: 0 8px; align-items: center; width: calc(100% + 12px); margin: 0 -6px; padding: 4px 6px;
+      border: 0; border-radius: 4px; background: none; text-align: left; cursor: pointer; }
+    .mini:hover { background: var(--hover); }
+    .mini .av, .mini .av-fb { grid-row: span 2; }
+    .mini .nm, .mini .rl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mini .nm { font-size: 12.5px; font-weight: 500; }
+    .mini .rl { font-size: 11px; color: var(--ink-3); }
+    .note { font-size: 11.5px; color: var(--ink-3); line-height: 1.45; }
+    .backdrop { display: none; }
+
+    /* ---------- dialog & toast */
+    dialog { width: min(420px, calc(100% - 32px)); padding: 0; border: 1px solid var(--border-strong); border-radius: 6px;
+      background: var(--surface); color: var(--ink); box-shadow: 0 16px 40px rgba(0, 0, 0, .18); }
+    dialog::backdrop { background: rgba(20, 20, 18, .35); }
+    .dlg-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 10px 10px 16px; border-bottom: 1px solid var(--border); font-weight: 600; }
+    .dlg-body { padding: 14px 16px 4px; }
+    .dlg-foot { display: flex; align-items: center; gap: 6px; padding: 10px 16px; border-top: 1px solid var(--border); background: var(--surface-2); }
+    .dlg-foot .muted { flex: 1; font-size: 11.5px; }
+    .toast { position: fixed; left: 50%; bottom: 18px; z-index: 60; transform: translate(-50%, 8px); max-width: min(560px, calc(100% - 32px));
+      padding: 8px 12px; border-radius: 4px; background: #1b1b1a; color: #f2f2ee; font-size: 12.5px; opacity: 0; pointer-events: none;
+      transition: opacity .18s, transform .18s; box-shadow: 0 6px 18px rgba(0, 0, 0, .2); }
+    [data-theme="dark"] .toast { background: #e8e8e4; color: #1b1b1a; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.error { background: var(--err); color: #fff; }
+
+    .only-narrow { display: none !important; }
+    @media (max-width: 1100px) {
+      .brand small, .seg-label { display: none; }
+      .filter { width: 170px; }
+    }
+    @media (max-width: 960px) {
+      .only-narrow { display: inline-flex !important; }
+      .inspector { position: fixed; top: 0; right: 0; bottom: 0; z-index: 40; width: min(340px, 92vw); transform: translateX(100%);
+        transition: transform .2s; }
+      body.insp-open .inspector { transform: none; box-shadow: -10px 0 30px rgba(0, 0, 0, .18); }
+      body.insp-open .backdrop { display: block; position: fixed; inset: 0; z-index: 35; background: rgba(20, 20, 18, .25); }
+    }
+    @media (max-width: 720px) {
+      .topbar { height: auto; flex-wrap: wrap; padding: 8px 12px; }
+      .map-form { flex: 1 1 100%; order: 5; }
+      .filter { flex: 1 1 auto; }
+      .stats { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="2" width="6" height="5" rx="1" fill="currentColor"/><rect x="1.5" y="13" width="6" height="5" rx="1" fill="currentColor"/><rect x="12.5" y="13" width="6" height="5" rx="1" fill="currentColor"/><path d="M10 7v3M4.5 13v-3h11v3" stroke="currentColor" stroke-width="1.3" fill="none"/></svg>
+      OrgScrapper
+    </div>
+    <form id="mapForm" class="map-form" autocomplete="off">
+      <input id="companyInput" class="input" type="text" maxlength="300" spellcheck="false"
+             placeholder="Company name or LinkedIn company URL" aria-label="Company name or LinkedIn company URL" />
+      <button id="mapBtn" class="btn btn-primary" type="submit">Map</button>
+    </form>
+    <div class="pop-wrap">
+      <button id="searxToggle" class="btn" type="button" aria-expanded="false" aria-controls="searxPanel" title="Web search settings">
+        <span id="searxDot" class="dot"></span><span id="searchLabel">Search: Auto</span>
+        <svg id="searxChevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div id="searxPanel" class="popover" hidden>
+        <h3 class="pop-title">Web search</h3>
+        <label class="opt"><input type="radio" name="provider" value="auto" checked /><b>Auto</b><span>Your SearXNG instance if it answers, otherwise the built-in search.</span></label>
+        <label class="opt"><input type="radio" name="provider" value="builtin" /><b>Built-in</b><span>Free metasearch library, nothing to install.</span></label>
+        <label class="opt"><input type="radio" name="provider" value="searxng" /><b>SearXNG only</b><span>Your own instance (Docker, see README).</span></label>
+        <label class="opt"><input type="radio" name="provider" value="off" /><b>Off</b><span>Wikidata, Wikipedia, company website and imports only.</span></label>
+        <div class="pop-sep"></div>
+        <label class="opt"><input id="deepSearch" type="checkbox" checked /><b>Deep search</b><span>About 55 title keywords and up to 5 result pages. Up to 5 minutes.</span></label>
+        <div id="searxRow" class="row" style="margin-top:8px">
+          <input id="searxUrl" class="input mono" type="url" spellcheck="false" placeholder="http://127.0.0.1:8080" aria-label="SearXNG URL" style="font-size:12px" />
+          <button id="searxPing" class="btn" type="button">Test</button>
+        </div>
+        <p id="searxPingResult" class="help" style="margin-top:6px"></p>
+        <p id="providerHelp" class="help" style="margin-top:6px"></p>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <div class="filter">
+      <input id="filterInput" class="input" type="search" placeholder="Filter people" aria-label="Filter by name, title or department" disabled />
+      <span id="filterCount" class="count"></span>
+    </div>
+    <button id="addBtn" class="btn" type="button" title="Add a person by hand">Add</button>
+    <button id="importBtn" class="btn" type="button" title="Import a CSV or JSON directory">Import</button>
+    <div class="seg">
+      <span class="seg-label">Export</span>
+      <button id="exportJsonBtn" class="btn" type="button" disabled>JSON</button>
+      <button id="exportCsvBtn" class="btn" type="button" disabled>CSV</button>
+    </div>
+    <button id="themeBtn" class="btn btn-icon" type="button" title="Switch light / dark theme" aria-label="Switch theme">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg>
+    </button>
+    <button id="infoBtn" class="btn btn-icon only-narrow" type="button" title="Details" aria-label="Show details">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M14.5 4.5v15"/></svg>
+    </button>
+  </header>
+
+  <div class="subbar">
+    <div class="seg" role="group" aria-label="View">
+      <button id="viewChart" class="btn on" type="button">Chart</button>
+      <button id="viewGraph" class="btn" type="button">Graph</button>
+    </div>
+    <div id="chips" class="chips" role="group" aria-label="Departments"></div>
+    <div id="bannerStats" class="stats"></div>
+  </div>
+
+  <div id="banner" class="notices" hidden><div id="bannerNotices"></div></div>
+
+  <main class="workspace">
+    <section id="stage" class="stage">
+      <svg id="chart" aria-label="Organisation chart"></svg>
+
+      <div id="emptyState" class="empty">
+        <h1>Map an organisation</h1>
+        <p>Type a company name or paste a LinkedIn company URL, then press <kbd>Enter</kbd>.
+          People come from Wikidata, Wikipedia, the company's website and, if enabled, public web search.</p>
+        <div id="quickPicks" class="picks">
+          <span class="muted">Try</span>
+          <button type="button" class="link-btn" data-company="Airbus">Airbus</button>
+          <button type="button" class="link-btn" data-company="Siemens">Siemens</button>
+          <button type="button" class="link-btn" data-company="Apple Inc.">Apple</button>
+          <button type="button" class="link-btn" data-company="Michelin">Michelin</button>
+          <button type="button" class="link-btn" data-company="Toyota">Toyota</button>
+        </div>
+        <p style="margin-top:10px">No internet, or just curious? <button id="emptyDemo" type="button" class="link-btn">Open the demo company</button> (fictional people).</p>
+        <hr />
+        <p>Have an internal directory? <button id="emptyImport" type="button" class="link-btn">Import a CSV or JSON file</button>, or drop it here.</p>
+        <p class="fmt">name, role, department, url, photo, email, notes</p>
+      </div>
+      <p id="noMatch" class="nomatch" hidden>No one matches the current filter.</p>
+
+      <div id="focusBar" class="focusbar" hidden>
+        <span>Focus: <b id="focusName"></b></span>
+        <button id="focusExit" class="btn" type="button">Exit focus</button>
+      </div>
+      <div id="legend" class="legend" hidden></div>
+      <div id="zoomCtl" class="zoomctl" hidden>
+        <button id="zoomIn" type="button" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button id="zoomOut" type="button" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/></svg></button>
+        <button id="zoomFit" type="button" title="Fit to screen (F)" aria-label="Fit to screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      </div>
+      <div id="loading" class="loading" hidden>
+        <div class="loading-box" role="status" aria-live="polite">
+          <div class="row"><b id="loadingText">Working…</b><span class="spacer"></span><span id="loadingTime" class="mono muted"></span></div>
+          <p id="loadingSub"></p>
+          <div class="progress"><i></i></div>
+        </div>
+      </div>
+    </section>
+
+    <div id="drawerBackdrop" class="backdrop"></div>
+    <aside id="drawer" class="inspector" aria-label="Details">
+      <div class="insp-head">
+        <button id="drawerClose" class="btn btn-ghost" type="button" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>Overview
+        </button>
+        <span id="inspTitle" class="title">Overview</span>
+        <span class="spacer"></span>
+        <button id="inspHide" class="btn btn-icon btn-ghost only-narrow" type="button" aria-label="Close details">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div id="drawerBody" class="insp-body"></div>
+    </aside>
+  </main>
+
+  <dialog id="addDialog" aria-labelledby="addTitle">
+    <form id="addForm" autocomplete="off">
+      <div class="dlg-head">
+        <span id="addTitle">Add a person</span>
+        <button type="button" class="btn btn-icon btn-ghost" data-close aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="dlg-body">
+        <label class="field"><span>Full name</span><input name="name" class="input" required maxlength="120" /></label>
+        <label class="field"><span>Job title</span><input name="role" class="input" maxlength="200" /></label>
+        <div class="grid2">
+          <label class="field"><span>Department</span><select name="department" class="input"></select></label>
+          <label class="field"><span>Seniority</span><select name="tier" class="input"></select></label>
+        </div>
+        <label class="field"><span>Profile URL</span><input name="url" class="input" type="url" placeholder="https://" maxlength="500" /></label>
+        <label class="field"><span>Email</span><input name="email" class="input" type="email" maxlength="254" /></label>
+        <label class="field"><span>Notes</span><textarea name="notes" class="input" rows="3" maxlength="2000"></textarea></label>
+      </div>
+      <div class="dlg-foot">
+        <span class="muted">"Auto" reads the job title.</span>
+        <button type="button" class="btn" data-close>Cancel</button>
+        <button type="submit" class="btn btn-primary">Add to chart</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <input id="fileInput" type="file" accept=".csv,.json,text/csv,application/json" hidden />
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------------------------------------------------------------- constants
+  const DEPT_ORDER = ['Executive / C-Level', 'Engineering & IT', 'Product & Design', 'Sales & Marketing',
+                      'People / HR', 'Finance & Legal', 'Other / General'];
+  const DEPT_COLORS = {
+    'Executive / C-Level': '#b07a22', 'Engineering & IT': '#3d6ea6', 'Product & Design': '#7b5e98',
+    'Sales & Marketing': '#4b8a5a', 'People / HR': '#b0566c', 'Finance & Legal': '#2e8786', 'Other / General': '#7c7c76',
+  };
+  const EXTRA_COLORS = ['#a0623a', '#5b7db1', '#8c6e3f', '#6a8f3c', '#9a5a8c', '#4a8fa8', '#8a6a5a'];
+  const TIER_LABELS = { 1: 'C-Suite / Founder / Chairperson', 2: 'VP / Director / Board',
+                        3: 'Manager / Team Lead / Head of', 4: 'Individual Contributor / Other' };
+  const TIER_SHORT = { 1: 'C-suite, founder', 2: 'VP, director, board', 3: 'Manager, lead', 4: 'Contributor' };
+  const SOURCE_ORDER = ['Wikidata', 'Wikipedia', 'Website', 'SearXNG', 'Web', 'CSV', 'JSON', 'Manual', 'Demo'];
+  const L = { cardW: 240, cardH: 56, rowGap: 8, colGap: 12, indent: 30, spine: 13,
+              deptW: 240, deptH: 48, deptGap: 56, rootW: 300, rootH: 64, deptY: 124, tierH: 26 };
+  L.peopleTop = L.deptY + L.deptH + 20;
+  const STORE_KEY = 'orgscrapper.settings.v1';
+  const CHART_KEY = 'orgscrapper.chart.v1';
+
+  // ---------------------------------------------------------------- state
+  const state = {
+    company: '', query: '', importOnly: false, demo: false, people: [], filter: '', dept: '', focus: '', view: 'chart',
+    collapsed: new Set(), selectedId: null, wikidata: null, search: null, headcount: null,
+    builtinAvailable: true, notices: [], bounds: null, busy: false,
+  };
+
+  // ---------------------------------------------------------------- dom
+  const $ = (id) => document.getElementById(id);
+  const el = {
+    form: $('mapForm'), company: $('companyInput'), mapBtn: $('mapBtn'),
+    searxToggle: $('searxToggle'), searxPanel: $('searxPanel'), searxChevron: $('searxChevron'), searxDot: $('searxDot'),
+    deep: $('deepSearch'), providerRadios: [...document.querySelectorAll('input[name="provider"]')],
+    providerHelp: $('providerHelp'), searxRow: $('searxRow'), searchLabel: $('searchLabel'),
+    searxUrl: $('searxUrl'), searxPing: $('searxPing'), searxPingResult: $('searxPingResult'),
+    addBtn: $('addBtn'), importBtn: $('importBtn'), fileInput: $('fileInput'), filter: $('filterInput'), filterCount: $('filterCount'),
+    exportJson: $('exportJsonBtn'), exportCsv: $('exportCsvBtn'), themeBtn: $('themeBtn'), infoBtn: $('infoBtn'),
+    viewChart: $('viewChart'), viewGraph: $('viewGraph'), chips: $('chips'),
+    banner: $('banner'), bannerStats: $('bannerStats'), bannerNotices: $('bannerNotices'),
+    stage: $('stage'), empty: $('emptyState'), noMatch: $('noMatch'), legend: $('legend'), zoomCtl: $('zoomCtl'),
+    focusBar: $('focusBar'), focusName: $('focusName'),
+    loading: $('loading'), loadingText: $('loadingText'), loadingSub: $('loadingSub'), loadingTime: $('loadingTime'),
+    drawer: $('drawer'), drawerBody: $('drawerBody'), drawerClose: $('drawerClose'), drawerBackdrop: $('drawerBackdrop'),
+    inspTitle: $('inspTitle'), inspHide: $('inspHide'),
+    addDialog: $('addDialog'), addForm: $('addForm'), toast: $('toast'),
+  };
+
+  // ---------------------------------------------------------------- helpers
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fold = (v) => String(v ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const fmt = (n) => Number(n || 0).toLocaleString('en-US');
+  function hashStr(s) { let h = 2166136261; for (const ch of String(s)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function safeUrl(u) {
+    if (!u) return '';
+    try { const url = new URL(String(u)); return (url.protocol === 'http:' || url.protocol === 'https:') ? url.href : ''; }
+    catch { return ''; }
+  }
+  function initials(name) {
+    const words = String(name || '').trim().split(/\s+/).filter((w) => /\p{L}|\p{N}/u.test(w));
+    if (!words.length) return '?';
+    const first = Array.from(words[0].replace(/[^\p{L}\p{N}]/gu, ''));
+    if (words.length === 1) return first.slice(0, 2).join('').toUpperCase() || '?';
+    const last = Array.from(words[words.length - 1].replace(/[^\p{L}\p{N}]/gu, ''));
+    return ((first[0] || '') + (last[0] || '')).toUpperCase() || '?';
+  }
+  const avatarColor = (name) => `hsl(${hashStr(name) % 360} 20% 45%)`;
+  const deptColor = (name) => DEPT_COLORS[name] || EXTRA_COLORS[hashStr(name) % EXTRA_COLORS.length];
+  function avatarHTML(p, size) {
+    const ini = esc(initials(p.name));
+    const col = avatarColor(p.name);
+    const fs = Math.max(9, Math.round(size * 0.36));
+    const fallback = `<div class="av-fb" style="width:${size}px;height:${size}px;background:${col};font-size:${fs}px">${ini}</div>`;
+    const src = safeUrl(p.photo);
+    if (!src) return fallback;
+    return `<img class="av" src="${esc(src)}" alt="" width="${size}" height="${size}" loading="lazy" decoding="async"
+      referrerpolicy="no-referrer" style="width:${size}px;height:${size}px" data-ini="${ini}" data-col="${col}" data-fs="${fs}"
+      onerror="avatarFallback(this)">`;
+  }
+  // Global: used by the inline onerror handler of every photo.
+  window.avatarFallback = function (img) {
+    const d = document.createElement('div');
+    d.className = 'av-fb';
+    d.style.cssText = `width:${img.style.width};height:${img.style.height};background:${img.dataset.col};font-size:${img.dataset.fs}px`;
+    d.textContent = img.dataset.ini || '?';
+    img.replaceWith(d);
+  };
+  const chevron = (deg) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="transform:rotate(${deg}deg)"><path d="m6 9 6 6 6-6"/></svg>`;
+  const extIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+
+  let toastTimer = null;
+  function toast(msg, kind = 'info') {
+    el.toast.textContent = msg;
+    el.toast.className = `toast show${kind === 'error' ? ' error' : ''}`;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.toast.className = 'toast'; }, kind === 'error' ? 6000 : 3000);
+  }
+  function loadSettings() { try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch { return {}; } }
+  function saveSettings() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        searxUrl: el.searxUrl.value.trim(), provider: currentProvider(), deep: el.deep.checked,
+        theme: document.documentElement.dataset.theme, view: state.view,
+      }));
+    } catch { /* storage unavailable: settings simply aren't remembered */ }
+  }
+  let chartSaveTimer = null, chartSaveWarned = false;
+  function saveChart() {
+    clearTimeout(chartSaveTimer);
+    chartSaveTimer = setTimeout(() => {
+      try {
+        if (!state.people.length) { localStorage.removeItem(CHART_KEY); return; }
+        localStorage.setItem(CHART_KEY, JSON.stringify({
+          v: 1, saved_at: new Date().toISOString(), company: state.company, query: state.query, importOnly: state.importOnly, demo: state.demo,
+          people: state.people, wikidata: state.wikidata, headcount: state.headcount,
+        }));
+      } catch {
+        if (!chartSaveWarned) { chartSaveWarned = true; toast('This chart is too large to keep in the browser. Export it to keep your edits.', 'error'); }
+      }
+    }, 300);
+  }
+  function loadChart() {
+    try { const c = JSON.parse(localStorage.getItem(CHART_KEY) || 'null'); return c && Array.isArray(c.people) && c.people.length ? c : null; }
+    catch { return null; }
+  }
+  async function readError(res) {
+    try { const j = await res.json(); if (j && j.detail) return typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail); } catch { /* not JSON */ }
+    return `Request failed (HTTP ${res.status})`;
+  }
+  const slugify = (s) => fold(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'orgchart';
+  let busyTimer = null;
+  function setBusy(on, text, sub, mapping = false) {
+    state.busy = on;
+    el.loading.hidden = !on;
+    if (text) el.loadingText.textContent = text;
+    el.loadingSub.textContent = sub || '';
+    el.mapBtn.disabled = on; el.importBtn.disabled = on; el.addBtn.disabled = on;
+    el.mapBtn.textContent = on && mapping ? 'Mapping…' : 'Map';
+    clearInterval(busyTimer);
+    if (on) {
+      const t0 = Date.now();
+      const tick = () => {
+        const s = Math.floor((Date.now() - t0) / 1000);
+        el.loadingTime.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      };
+      tick(); busyTimer = setInterval(tick, 1000);
+    }
+  }
+  async function classify(role) {
+    try {
+      const res = await fetch('/api/classify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role }) });
+      if (res.ok) return await res.json();
+    } catch { /* backend unreachable: keep what we have */ }
+    return null;
+  }
+
+  // ---------------------------------------------------------------- d3 setup
+  const svg = d3.select('#chart');
+  const gRoot = svg.append('g');
+  const zoom = d3.zoom().scaleExtent([0.08, 2.5]).on('zoom', (e) => { gRoot.attr('transform', e.transform); syncGrid(e.transform); });
+  svg.call(zoom).on('dblclick.zoom', null);
+  function syncGrid(t) {
+    let s = 18 * t.k;
+    while (s < 9) s *= 2;
+    el.stage.style.backgroundSize = `${s}px ${s}px`;
+    el.stage.style.backgroundPosition = `${t.x}px ${t.y}px`;
+  }
+  function fitView(animate = true) {
+    if (!state.bounds) return;
+    const { width: W, height: H } = svg.node().getBoundingClientRect();
+    if (!W || !H) return;
+    const b = state.bounds; const pad = 48;
+    let k = Math.min((W - pad * 2) / b.w, (H - pad * 2) / b.h);
+    k = Math.max(0.15, Math.min(state.view === 'graph' ? 1.6 : 1.1, k));
+    const tx = W / 2 - k * (b.x + b.w / 2);
+    const ty = (b.h * k < H - pad * 2) ? (H - b.h * k) / 2 - k * b.y : pad - k * b.y;
+    const t = d3.zoomIdentity.translate(tx, ty).scale(k);
+    (animate ? svg.transition().duration(400) : svg).call(zoom.transform, t);
+  }
+
+  // ---------------------------------------------------------------- model
+  function matchesFilter(p, terms) {
+    if (!terms.length) return true;
+    const hay = fold(`${p.name} ${p.role} ${p.department} ${(p.sources || []).join(' ')} ${p.notes || ''}`);
+    return terms.every((t) => hay.includes(t));
+  }
+  function visiblePeople() {
+    const terms = fold(state.filter).split(/\s+/).filter(Boolean);
+    return state.people.filter((p) => (!state.dept || p.department === state.dept) && matchesFilter(p, terms));
+  }
+  function deptRank(name) {
+    if (name === 'Other / General') return [99, ''];
+    const i = DEPT_ORDER.indexOf(name);
+    return i >= 0 ? [i, ''] : [50, fold(name)];
+  }
+  function groupByDepartment(people) {
+    const map = new Map();
+    for (const p of people) {
+      const d = p.department || 'Other / General';
+      if (!map.has(d)) map.set(d, []);
+      map.get(d).push(p);
+    }
+    const names = [...map.keys()].sort((a, b) => {
+      const [ra, sa] = deptRank(a), [rb, sb] = deptRank(b);
+      return ra - rb || sa.localeCompare(sb);
+    });
+    return names.map((name) => ({
+      name, color: deptColor(name),
+      people: map.get(name).slice().sort((a, b) => (a.tier - b.tier) || fold(a.name).localeCompare(fold(b.name))),
+    }));
+  }
+  function sourceCounts(people = state.people) {
+    const counts = {};
+    for (const p of people) for (const s of p.sources || []) counts[s] = (counts[s] || 0) + 1;
+    return counts;
+  }
+  const findPerson = (id) => state.people.find((x) => x.id === id);
+
+  // ---------------------------------------------------------------- chart view
+  function cardHTML(p, color) {
+    return `<div class="node-card" data-id="${esc(p.id)}" style="--c:${color}" title="${esc(p.name)} — ${esc(p.role)}">
+      ${avatarHTML(p, 34)}
+      <div class="card-text"><div class="card-name">${esc(p.name)}</div><div class="card-role">${esc(p.role)}</div></div>
+      <span class="card-tier">T${p.tier}</span>
+    </div>`;
+  }
+
+  function drawChart(people, filtering) {
+    const groups = groupByDepartment(people);
+    const blocks = [];
+    let x = 0;
+    for (const d of groups) {
+      const collapsed = !filtering && state.collapsed.has(d.name);
+      const n = d.people.length;
+      const cols = collapsed ? 1 : (n > 60 ? 3 : n > 30 ? 2 : 1);
+      const width = Math.max(L.deptW, L.indent + cols * L.cardW + (cols - 1) * L.colGap);
+      const block = { d, x, width, collapsed, tiers: [], cards: [] };
+      let y = L.peopleTop;
+      if (!collapsed) {
+        for (const t of [1, 2, 3, 4]) {
+          const list = d.people.filter((p) => p.tier === t);
+          if (!list.length) continue;
+          block.tiers.push({ t, y, count: list.length });
+          y += L.tierH;
+          list.forEach((p, i) => {
+            const c = i % cols, r = Math.floor(i / cols);
+            block.cards.push({ p, col: c, x: x + L.indent + c * (L.cardW + L.colGap), y: y + r * (L.cardH + L.rowGap) });
+          });
+          y += Math.ceil(list.length / cols) * (L.cardH + L.rowGap) + 8;
+        }
+      }
+      block.bottom = collapsed ? L.deptY + L.deptH : y;
+      blocks.push(block);
+      x += width + L.deptGap;
+    }
+    const contentW = Math.max(0, x - L.deptGap);
+    const totalW = Math.max(contentW, L.rootW);
+    const shift = (totalW - contentW) / 2;
+    blocks.forEach((b) => { b.x += shift; b.cards.forEach((c) => { c.x += shift; }); });
+    const rootX = totalW / 2 - L.rootW / 2;
+    state.bounds = { x: 0, y: 0, w: totalW, h: Math.max(L.deptY + L.deptH, ...blocks.map((b) => b.bottom)) };
+
+    const busY = L.rootH + (L.deptY - L.rootH) / 2;
+    const trunk = gRoot.append('g');
+    if (blocks.length) {
+      const centers = blocks.map((b) => b.x + L.deptW / 2);
+      trunk.append('path').attr('class', 'link').attr('d', `M${totalW / 2},${L.rootH} V${busY}`);
+      trunk.append('path').attr('class', 'link')
+        .attr('d', `M${Math.min(totalW / 2, ...centers)},${busY} H${Math.max(totalW / 2, ...centers)}`);
+    }
+    trunk.append('foreignObject').attr('x', rootX).attr('y', 0).attr('width', L.rootW).attr('height', L.rootH)
+      .append('xhtml:div').attr('class', 'root-node').html(`
+        <div class="root-mark">${esc(initials(state.company))}</div>
+        <div class="root-text"><div class="root-name">${esc(state.company || 'Organisation')}</div>
+        <div class="root-meta">${fmt(people.length)} PEOPLE · ${blocks.length} DEPT${blocks.length === 1 ? '' : 'S'}</div></div>`);
+
+    for (const b of blocks) {
+      const color = b.d.color;
+      const spineX = b.x + L.spine;
+      const g = gRoot.append('g').attr('class', 'dept-group').attr('data-dept', b.d.name);
+      const links = g.append('g'); const labels = g.append('g'); const nodes = g.append('g');
+      links.append('path').attr('class', 'link').attr('d', `M${b.x + L.deptW / 2},${busY} V${L.deptY}`);
+
+      const tierSummary = [1, 2, 3, 4].map((t) => [t, b.d.people.filter((p) => p.tier === t).length])
+        .filter(([, c]) => c).map(([t, c]) => `T${t} ${c}`).join(' · ');
+      nodes.append('foreignObject').attr('x', b.x).attr('y', L.deptY).attr('width', L.deptW).attr('height', L.deptH)
+        .append('xhtml:div').attr('class', 'dept-node').attr('style', `--c:${color}`)
+        .attr('title', filtering ? b.d.name : (b.collapsed ? 'Click to expand' : 'Click to collapse'))
+        .html(`<span class="sw"></span>
+          <div class="dept-text"><div class="dept-name">${esc(b.d.name)}</div>
+          <div class="dept-meta">${b.d.people.length} · ${esc(tierSummary)}</div></div>
+          ${filtering ? '' : chevron(b.collapsed ? -90 : 0)}`)
+        .on('click', () => {
+          if (filtering) return;
+          if (state.collapsed.has(b.d.name)) state.collapsed.delete(b.d.name); else state.collapsed.add(b.d.name);
+          render(false);
+        });
+
+      if (b.collapsed || !b.cards.length) continue;
+      const lastMid = Math.max(...b.cards.filter((c) => c.col === 0).map((c) => c.y + L.cardH / 2));
+      links.append('path').attr('class', 'link').attr('d', `M${spineX},${L.deptY + L.deptH} V${lastMid}`)
+        .style('stroke', color).style('stroke-opacity', 0.5);
+      for (const t of b.tiers) {
+        const ly = t.y + 16;
+        labels.append('circle').attr('class', 'tier-dot').attr('cx', spineX).attr('cy', ly - 3.5).attr('r', 3).style('stroke', color);
+        labels.append('text').attr('class', 'tier-label').attr('x', b.x + L.indent).attr('y', ly)
+          .text(`T${t.t} · ${TIER_SHORT[t.t].toUpperCase()} · ${t.count}`);
+      }
+      for (const c of b.cards) {
+        if (c.col === 0) links.append('path').attr('class', 'link').attr('d', `M${spineX},${c.y + L.cardH / 2} H${c.x}`)
+          .style('stroke', color).style('stroke-opacity', 0.4);
+        nodes.append('foreignObject').attr('x', c.x).attr('y', c.y).attr('width', L.cardW).attr('height', L.cardH)
+          .append('xhtml:div').style('width', '100%').style('height', '100%').html(cardHTML(c.p, color))
+          .on('click', () => selectPerson(c.p.id));
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- graph view
+  // Radial layout: departments around the company, each department's people on rings around it
+  // (leadership on the inner ring), names written outward so they do not collide.
+  function drawGraph(people) {
+    const groups = groupByDepartment(people);
+    const SPACING = 26, R0 = 42, RING = 28, LABEL_ROOM = 120;
+    const layouts = groups.map((g, gi) => {
+      const pos = [];
+      let ring = 0, i = 0;
+      while (i < g.people.length) {
+        const r = R0 + ring * RING;
+        const n = Math.min(Math.max(6, Math.floor((2 * Math.PI * r) / SPACING)), g.people.length - i);
+        for (let j = 0; j < n; j++) pos.push({ r, t: (2 * Math.PI * j) / n + ring * 0.37 + gi });
+        i += n; ring += 1;
+      }
+      return { g, pos, rc: pos.length ? pos[pos.length - 1].r : R0 };
+    });
+    const n = groups.length;
+    const reach = Math.max(R0, ...layouts.map((l) => l.rc)) + LABEL_ROOM / 2;
+    const Rd = n <= 1 ? reach + 90 : Math.max(reach + 110, reach / Math.sin(Math.PI / n));
+    const xs = [0], ys = [0];
+
+    layouts.forEach((lay, gi) => {
+      const grp = lay.g;
+      const a = (2 * Math.PI * gi) / Math.max(1, n) - Math.PI / 2;
+      const dx = Math.cos(a) * Rd, dy = Math.sin(a) * Rd;
+      const g = gRoot.append('g').attr('class', 'dept-group').attr('data-dept', grp.name);
+      g.append('line').attr('class', 'link').attr('x1', 0).attr('y1', 0).attr('x2', dx).attr('y2', dy);
+      const spokes = g.append('g');
+      grp.people.forEach((p, k) => {
+        const { r, t } = lay.pos[k];
+        const x = dx + Math.cos(t) * r, y = dy + Math.sin(t) * r;
+        xs.push(x - LABEL_ROOM, x + LABEL_ROOM); ys.push(y - LABEL_ROOM / 2, y + LABEL_ROOM / 2);
+        spokes.append('line').attr('class', 'link').attr('x1', dx).attr('y1', dy).attr('x2', x).attr('y2', y)
+          .style('stroke', grp.color).style('stroke-opacity', 0.28);
+        const size = [0, 8, 6.5, 5, 4][p.tier] || 4;
+        const node = g.append('g').attr('class', 'g-person').attr('data-id', p.id).attr('transform', `translate(${x},${y})`)
+          .on('click', (e) => { e.stopPropagation(); selectPerson(p.id); });
+        node.append('title').text(`${p.name} — ${p.role}`);
+        node.append('circle').attr('r', size).style('fill', grp.color);
+        const deg = (t * 180) / Math.PI;
+        const right = Math.cos(t) >= 0;
+        const label = p.name.length > 24 ? `${p.name.slice(0, 23)}…` : p.name;
+        node.append('text').attr('class', p.tier === 1 ? 'g-label' : 'g-label minor')
+          .attr('transform', `rotate(${right ? deg : deg + 180})`).attr('x', right ? size + 4 : -(size + 4))
+          .attr('dy', '0.35em').attr('text-anchor', right ? 'start' : 'end').text(label);
+      });
+      const dnode = g.append('g').attr('class', 'g-dept').attr('transform', `translate(${dx},${dy})`)
+        .on('click', (e) => { e.stopPropagation(); setFocus(grp.name); });
+      dnode.append('title').text(`${grp.name} · ${grp.people.length} — click to focus`);
+      dnode.append('circle').attr('r', 11).style('stroke', grp.color);
+      const lx = Math.cos(a) * (lay.rc + 26), ly = Math.sin(a) * (lay.rc + 26);
+      dnode.append('text').attr('x', lx).attr('y', ly).attr('dy', '0.35em')
+        .attr('text-anchor', Math.abs(Math.cos(a)) < 0.3 ? 'middle' : (Math.cos(a) > 0 ? 'start' : 'end'))
+        .text(`${grp.name} (${grp.people.length})`);
+      xs.push(dx + lx - 160, dx + lx + 160); ys.push(dy + ly - 20, dy + ly + 20);
+    });
+    const root = gRoot.append('g').attr('class', 'g-root');
+    root.append('rect').attr('x', -18).attr('y', -18).attr('width', 36).attr('height', 36).attr('rx', 4);
+    root.append('text').attr('class', 'ini').attr('text-anchor', 'middle').attr('dy', '0.35em').text(initials(state.company));
+    root.append('text').attr('class', 'name').attr('text-anchor', 'middle').attr('y', 34).text(state.company || 'Organisation');
+
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    state.bounds = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
+
+  // ---------------------------------------------------------------- render
+  function render(fit = false) {
+    const people = visiblePeople();
+    const hasData = state.people.length > 0;
+    const filtering = state.filter.trim().length > 0 || !!state.dept;
+    el.filterCount.textContent = hasData ? (filtering ? `${people.length}/${state.people.length}` : `${state.people.length}`) : '';
+    gRoot.selectAll('*').remove();
+    el.empty.hidden = hasData;
+    el.legend.hidden = !hasData; el.zoomCtl.hidden = !hasData;
+    el.noMatch.hidden = !hasData || people.length > 0;
+    [el.filter, el.exportJson, el.exportCsv].forEach((b) => { b.disabled = !hasData; });
+    renderChips(); renderStats(); renderLegend();
+    if (!state.selectedId) renderOverview();
+    if (!hasData || !people.length) { state.bounds = null; applyFocus(); return; }
+    if (state.view === 'graph') drawGraph(people); else drawChart(people, filtering);
+    applyFocus(); markSelected();
+    if (fit) fitView(false);
+  }
+
+  function renderChips() {
+    if (!state.people.length) { el.chips.innerHTML = ''; return; }
+    const groups = groupByDepartment(state.people);
+    if (state.dept && !groups.some((g) => g.name === state.dept)) state.dept = '';
+    el.chips.innerHTML = `<button type="button" class="chip${state.dept ? '' : ' on'}" data-dept="">All <span class="n">${fmt(state.people.length)}</span></button>`
+      + groups.map((g) => `<button type="button" class="chip${state.dept === g.name ? ' on' : ''}" data-dept="${esc(g.name)}" title="Show only ${esc(g.name)}">
+          <span class="sw" style="background:${g.color}"></span>${esc(g.name)} <span class="n">${fmt(g.people.length)}</span></button>`).join('');
+  }
+
+  function coverageText() {
+    const hc = state.headcount;
+    if (!hc || !hc.count || !state.people.length) return '';
+    const pct = (100 * state.people.length) / hc.count;
+    const p = pct >= 10 ? Math.min(100, Math.round(pct)) : pct >= 0.1 ? pct.toFixed(1) : '<0.1';
+    return `≈ ${p}% of ${fmt(hc.count)} employees${hc.year ? ` (${hc.year})` : ''}`;
+  }
+
+  function renderStats() {
+    if (!state.people.length) { el.bannerStats.innerHTML = ''; el.bannerStats.title = ''; return; }
+    const depts = new Set(state.people.map((p) => p.department)).size;
+    const cov = coverageText();
+    el.bannerStats.innerHTML = `<b>${fmt(state.people.length)}</b> people<span class="sep">·</span><b>${depts}</b> depts`
+      + (cov ? `<span class="sep">|</span>${esc(cov)}` : '');
+    const counts = sourceCounts();
+    el.bannerStats.title = Object.keys(counts).map((k) => `${k}: ${counts[k]}`).join(' · ');
+  }
+
+  function renderLegend() {
+    el.legend.innerHTML = state.view === 'graph'
+      ? 'Dot size = seniority · names of founders and C-suite shown · click a department to focus and see every name · <b>/</b> filter · <b>F</b> fit'
+      : [1, 2, 3, 4].map((t) => `<span title="${esc(TIER_LABELS[t])}"><b>T${t}</b> ${esc(TIER_SHORT[t])}</span>`).join('');
+  }
+
+  function renderNotices() {
+    el.banner.hidden = !state.notices.length;
+    el.bannerNotices.innerHTML = state.notices.map((n, i) => `
+      <div class="notice ${n.level === 'warn' ? 'warn' : n.level === 'error' ? 'error' : ''}">
+        <span class="lvl">${n.level === 'warn' ? 'Warn' : n.level === 'error' ? 'Error' : 'Info'}</span>
+        <span class="txt">${esc(n.text)}</span>
+        <button type="button" class="x" data-dismiss="${i}" title="Dismiss" aria-label="Dismiss">×</button>
+      </div>`).join('');
+  }
+  const renderBanner = () => { renderStats(); renderNotices(); };
+
+  function markSelected() {
+    document.querySelectorAll('#chart [data-id].selected').forEach((n) => n.classList.remove('selected'));
+    if (state.selectedId) document.querySelectorAll(`#chart [data-id="${CSS.escape(state.selectedId)}"]`).forEach((n) => n.classList.add('selected'));
+  }
+  function applyFocus() {
+    const f = state.focus;
+    document.querySelectorAll('#chart .dept-group').forEach((g) => {
+      g.classList.toggle('dimmed', !!f && g.dataset.dept !== f);
+      g.classList.toggle('focused', !!f && g.dataset.dept === f);
+    });
+    el.focusBar.hidden = !f;
+    if (f) el.focusName.textContent = f;
+    document.querySelectorAll('#drawerBody .dist-row').forEach((r) => r.classList.toggle('on', !!f && r.dataset.focus === f));
+  }
+  function setFocus(name) {
+    state.focus = state.focus === name ? '' : name;
+    if (state.focus && state.view === 'chart' && state.collapsed.has(state.focus)) { state.collapsed.delete(state.focus); render(false); return; }
+    applyFocus();
+  }
+
+  // ---------------------------------------------------------------- inspector
+  const PROVIDER_INFO = {
+    auto: ['Auto', 'Uses your SearXNG instance if it answers, otherwise the built-in web search. Nothing to install.'],
+    builtin: ['Built-in', 'Built-in metasearch (DuckDuckGo, Brave, Mojeek, Startpage, Yahoo via the free ddgs library). No Docker, no API key. Engines may rate-limit heavy use.'],
+    searxng: ['SearXNG', 'Only your own SearXNG instance (Docker or Linux install, see README). Most reliable for frequent use.'],
+    off: ['Off', 'No web search: Wikidata, Wikipedia, the company website and imported files only.'],
+  };
+
+  function openInspector() { document.body.classList.add('insp-open'); }
+  function hideInspector() { document.body.classList.remove('insp-open'); }
+
+  function renderOverview() {
+    el.inspTitle.textContent = 'Overview';
+    el.drawerClose.hidden = true;
+    if (!state.people.length) {
+      el.drawerBody.innerHTML = `
+        <div class="sec">
+          <h3>How it works</h3>
+          <p>Enter a company and press Map. OrgScrapper reads, in this order:</p>
+          <ol class="steps">
+            <li><b>Wikidata</b> — executives, founders, board members, notable employees</li>
+            <li><b>Wikipedia</b> — leadership listed in the article's infobox</li>
+            <li><b>Company website</b> — the leadership or management page</li>
+            <li><b>Web search</b> — public profiles through SearXNG or the built-in search (optional)</li>
+          </ol>
+        </div>
+        <div class="sec">
+          <h3>Your own directory</h3>
+          <p>Public sources mostly list leadership. For a complete chart, import your directory as CSV or JSON: columns are matched by name, in English or French.</p>
+          <p><button type="button" class="link-btn" data-act="import">Import a file</button> · <button type="button" class="link-btn" data-act="add">Add a person by hand</button> · <button type="button" class="link-btn" data-act="demo">Open the demo</button></p>
+        </div>
+        <div class="sec note">Charts, edits and notes are kept in this browser only.</div>`;
+      return;
+    }
+    const groups = groupByDepartment(state.people);
+    const max = Math.max(...groups.map((g) => g.people.length));
+    const ent = state.wikidata && state.wikidata.entity;
+    const entUrl = ent ? safeUrl(ent.url) : '';
+    const counts = sourceCounts();
+    const tiers = [1, 2, 3, 4].map((t) => state.people.filter((p) => p.tier === t).length);
+    const cov = coverageText();
+    el.drawerBody.innerHTML = `
+      <div class="sec">
+        <p class="lead">${esc(state.company || 'Organisation')}</p>
+        ${ent ? `<p class="muted" style="margin-top:2px">${ent.description ? `${esc(ent.description)} · ` : ''}${entUrl
+          ? `<a href="${esc(entUrl)}" target="_blank" rel="noopener noreferrer">${esc(ent.id)}</a>` : esc(ent.id)}</p>` : ''}
+        ${state.importOnly ? '<p class="muted" style="margin-top:2px">Imported directory</p>' : ''}
+        <dl class="kv" style="margin-top:12px">
+          <dt>People</dt><dd class="mono">${fmt(state.people.length)}</dd>
+          <dt>Departments</dt><dd class="mono">${groups.length}</dd>
+          ${cov ? `<dt>Coverage</dt><dd title="Employee count from Wikidata. Founders and board members are not always employees.">${esc(cov)}</dd>` : ''}
+        </dl>
+      </div>
+      <div class="sec">
+        <h3>Seniority</h3>
+        <div class="tiers">${tiers.map((n, i) => `<div title="${esc(TIER_LABELS[i + 1])}"><b>${fmt(n)}</b>T${i + 1}</div>`).join('')}</div>
+      </div>
+      <div class="sec">
+        <h3>Departments</h3>
+        <div class="dist">${groups.map((g) => `
+          <button type="button" class="dist-row${state.focus === g.name ? ' on' : ''}" data-focus="${esc(g.name)}" title="Focus on ${esc(g.name)}">
+            <span class="sw" style="background:${g.color}"></span><span class="name">${esc(g.name)}</span><span class="n">${fmt(g.people.length)}</span>
+            <span class="bar"><i style="width:${(100 * g.people.length / max).toFixed(1)}%;background:${g.color}"></i></span>
+          </button>`).join('')}</div>
+      </div>
+      <div class="sec">
+        <h3>Sources</h3>
+        <dl class="kv">${SOURCE_ORDER.filter((s) => counts[s]).map((s) => `<dt>${esc(s)}</dt><dd class="mono">${fmt(counts[s])}</dd>`).join('')}</dl>
+        <p class="note" style="margin-top:8px">A person found in several places counts once per source.</p>
+      </div>
+      <div class="sec">
+        <p class="note">Select a card to see and edit a person. Drag to pan, scroll to zoom. <kbd>/</kbd> filter · <kbd>F</kbd> fit · <kbd>Esc</kbd> back.</p>
+        <p style="margin-top:10px"><button type="button" class="link-btn" data-act="add">Add a person</button> ·
+          <button type="button" class="link-btn" data-act="clear" style="color:var(--err)">Clear chart</button></p>
+      </div>`;
+  }
+
+  function deptOptions(selected, withAuto) {
+    const names = [...new Set([...DEPT_ORDER, ...state.people.map((p) => p.department).filter(Boolean)])];
+    return (withAuto ? '<option value="">Auto (from title)</option>' : '')
+      + names.map((n) => `<option value="${esc(n)}"${n === selected ? ' selected' : ''}>${esc(n)}</option>`).join('');
+  }
+  function tierOptions(selected, withAuto) {
+    return (withAuto ? '<option value="">Auto (from title)</option>' : '')
+      + [1, 2, 3, 4].map((t) => `<option value="${t}"${t === selected ? ' selected' : ''}>T${t} · ${esc(TIER_SHORT[t])}</option>`).join('');
+  }
+
+  function renderPerson(p) {
+    el.inspTitle.textContent = 'Person';
+    el.drawerClose.hidden = false;
+    const color = deptColor(p.department);
+    const profile = safeUrl(p.url);
+    const wd = safeUrl(p.wikidata_url);
+    const src = safeUrl(p.source_url);
+    const main = profile || src || wd;
+    const label = /linkedin\.com\/in\//i.test(main) ? 'Open LinkedIn profile'
+      : main === profile ? 'Open profile' : main === src ? 'Open source page' : 'Open Wikidata record';
+    const same = state.people.filter((x) => x.department === p.department && x.id !== p.id)
+      .sort((a, b) => (a.tier - b.tier) || fold(a.name).localeCompare(fold(b.name)));
+    el.drawerBody.innerHTML = `
+      <div class="sec">
+        <div class="person-head">
+          ${avatarHTML(p, 64)}
+          <div class="ph">
+            <h2 id="drawerName">${esc(p.name)}</h2>
+            <p class="role">${esc(p.role)}</p>
+            <div class="row wrap">${(p.sources || []).map((s) => `<span class="badge">${esc(s)}</span>`).join('')}</div>
+          </div>
+        </div>
+        <dl class="kv" style="margin-top:14px">
+          <dt>Department</dt><dd><span class="sw" style="background:${color}"></span>${esc(p.department)}${p.department_explicit ? '' : ' <span class="muted">· inferred</span>'}</dd>
+          <dt>Seniority</dt><dd>T${p.tier} <span class="muted">· ${esc(TIER_LABELS[p.tier] || '')}</span></dd>
+          ${p.email ? `<dt>Email</dt><dd><a href="mailto:${esc(p.email)}">${esc(p.email)}</a></dd>` : ''}
+        </dl>
+        <div class="actions">
+          ${main ? `<a class="btn btn-primary full" href="${esc(main)}" target="_blank" rel="noopener noreferrer">${extIcon}${label}</a>` : ''}
+          ${wd && wd !== main ? `<a class="btn" href="${esc(wd)}" target="_blank" rel="noopener noreferrer">${extIcon}Wikidata</a>` : ''}
+          ${src && src !== main ? `<a class="btn" href="${esc(src)}" target="_blank" rel="noopener noreferrer">${extIcon}Source page</a>` : ''}
+          <button type="button" class="btn" data-act="copy">Copy name &amp; title</button>
+          <button type="button" class="btn" data-act="focus">${state.focus === p.department ? 'Exit focus' : 'Focus department'}</button>
+        </div>
+      </div>
+      ${p.snippet ? `<div class="sec"><h3>Indexed snippet</h3><p class="snippet">${esc(p.snippet)}</p></div>` : ''}
+      <form class="sec" id="personForm" autocomplete="off">
+        <h3>Edit</h3>
+        <label class="field"><span>Full name</span><input name="name" class="input" required maxlength="120" value="${esc(p.name)}" /></label>
+        <label class="field"><span>Job title</span><input name="role" class="input" maxlength="200" value="${esc(p.role)}" /></label>
+        <div class="grid2">
+          <label class="field"><span>Department</span><select name="department" class="input">${deptOptions(p.department, false)}</select></label>
+          <label class="field"><span>Seniority</span><select name="tier" class="input">${tierOptions(p.tier, false)}</select></label>
+        </div>
+        <label class="field"><span>Profile URL</span><input name="url" class="input" type="url" maxlength="500" placeholder="https://" value="${esc(profile)}" /></label>
+        <label class="field"><span>Email</span><input name="email" class="input" type="email" maxlength="254" value="${esc(p.email || '')}" /></label>
+        <label class="field"><span>Notes</span><textarea name="notes" class="input" rows="3" maxlength="2000">${esc(p.notes || '')}</textarea></label>
+        <div class="row"><button type="submit" class="btn btn-primary">Save</button><span class="spacer"></span>
+          <button type="button" class="btn btn-danger" data-act="delete">Remove from chart</button></div>
+      </form>
+      ${same.length ? `<div class="sec"><h3>Same department · ${same.length}</h3>${same.slice(0, 10).map((x) => `
+        <button type="button" class="mini" data-goto="${esc(x.id)}">${avatarHTML(x, 24)}<span class="nm">${esc(x.name)}</span><span class="rl">${esc(x.role)}</span></button>`).join('')}
+        ${same.length > 10 ? `<p class="note" style="margin-top:6px">and ${same.length - 10} more</p>` : ''}</div>` : ''}
+      <div class="sec note">Department and seniority are inferred from the job title unless you or your import file set them. Treat them as best-effort.</div>`;
+    $('personForm').addEventListener('submit', (e) => { e.preventDefault(); savePerson(p.id, e.target); });
+  }
+
+  function selectPerson(id) {
+    const p = findPerson(id);
+    if (!p) return;
+    state.selectedId = id;
+    markSelected();
+    renderPerson(p);
+    el.drawerBody.scrollTop = 0;
+    openInspector();
+  }
+  function closePerson() {
+    state.selectedId = null;
+    markSelected();
+    renderOverview();
+    hideInspector();
+  }
+
+  async function savePerson(id, form) {
+    const p = findPerson(id);
+    if (!p) return;
+    const f = new FormData(form);
+    const name = String(f.get('name') || '').trim().replace(/\s+/g, ' ');
+    if (name.length < 2) { toast('A name needs at least 2 characters', 'error'); return; }
+    const rawUrl = String(f.get('url') || '').trim();
+    const url = safeUrl(rawUrl);
+    if (rawUrl && !url) { toast('The profile URL must start with http:// or https://', 'error'); return; }
+    const email = String(f.get('email') || '').trim().toLowerCase();
+    if (email && !/^[^@\s<>"',;]{1,64}@[a-z0-9.-]{1,253}\.[a-z]{2,24}$/.test(email)) { toast('This email address does not look valid', 'error'); return; }
+    const role = String(f.get('role') || '').trim().replace(/\s+/g, ' ') || 'Role not specified';
+    const dept = String(f.get('department') || p.department);
+    const tier = Number(f.get('tier')) || p.tier;
+    let reclassified = false;
+    if (role !== p.role && dept === p.department && tier === p.tier) {
+      const c = await classify(role);
+      if (c) {
+        if (!p.department_explicit) p.department = c.department;
+        p.tier = c.tier; p.tier_label = c.tier_label; reclassified = true;
+      }
+    } else {
+      if (dept !== p.department) { p.department = dept; p.department_explicit = true; }
+      if (tier !== p.tier) { p.tier = tier; p.tier_label = TIER_LABELS[tier]; }
+    }
+    Object.assign(p, { name, role, url, email, notes: String(f.get('notes') || '').trim().slice(0, 2000) });
+    saveChart();
+    render(false);
+    renderPerson(p);
+    toast(reclassified ? 'Saved. Department and seniority follow the new title.' : 'Saved');
+  }
+
+  function deletePerson(id) {
+    const p = findPerson(id);
+    if (!p || !confirm(`Remove ${p.name} from this chart?\n\nA new mapping of the same company may find this person again.`)) return;
+    state.people = state.people.filter((x) => x.id !== id);
+    state.selectedId = null;
+    saveChart();
+    render(false);
+    hideInspector();
+    toast(`${p.name} removed`);
+  }
+
+  function clearChart() {
+    if (!confirm('Clear this chart? Export it first if you want to keep your edits.')) return;
+    Object.assign(state, { company: '', query: '', importOnly: false, demo: false, people: [], filter: '', dept: '', focus: '',
+      selectedId: null, wikidata: null, search: null, headcount: null, notices: [] });
+    state.collapsed.clear();
+    el.filter.value = ''; el.company.value = '';
+    saveChart();
+    renderNotices(); render(false);
+    el.company.focus();
+  }
+
+  function openAddDialog() {
+    const f = el.addForm;
+    f.reset();
+    f.elements.department.innerHTML = deptOptions('', true);
+    f.elements.tier.innerHTML = tierOptions(0, true);
+    el.addDialog.showModal();
+    f.elements.name.focus();
+  }
+  async function addPerson(form) {
+    const f = new FormData(form);
+    const name = String(f.get('name') || '').trim().replace(/\s+/g, ' ');
+    if (name.length < 2) { toast('A name needs at least 2 characters', 'error'); return; }
+    const rawUrl = String(f.get('url') || '').trim();
+    const url = safeUrl(rawUrl);
+    if (rawUrl && !url) { toast('The profile URL must start with http:// or https://', 'error'); return; }
+    const email = String(f.get('email') || '').trim().toLowerCase();
+    if (email && !/^[^@\s<>"',;]{1,64}@[a-z0-9.-]{1,253}\.[a-z]{2,24}$/.test(email)) { toast('This email address does not look valid', 'error'); return; }
+    if (state.people.some((x) => fold(x.name) === fold(name))
+        && !confirm(`${name} is already on this chart. Add another person with the same name?`)) return;
+    const role = String(f.get('role') || '').trim().replace(/\s+/g, ' ') || 'Role not specified';
+    let dept = String(f.get('department') || '');
+    let tier = Number(f.get('tier')) || 0;
+    const explicit = !!dept;
+    if (!dept || !tier) {
+      const c = await classify(role);
+      dept = dept || (c ? c.department : 'Other / General');
+      tier = tier || (c ? c.tier : 4);
+    }
+    const p = {
+      id: `manual-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+      name, role, department: dept, department_explicit: explicit, tier, tier_label: TIER_LABELS[tier],
+      photo: '', url, wikidata_url: '', source_url: '', snippet: '', email,
+      notes: String(f.get('notes') || '').trim().slice(0, 2000), sources: ['Manual'],
+    };
+    if (!state.company) { state.company = 'My organisation'; state.importOnly = true; }
+    state.people.push(p);
+    el.addDialog.close();
+    saveChart();
+    render(state.people.length === 1);
+    selectPerson(p.id);
+    toast(`${name} added`);
+  }
+
+  // ---------------------------------------------------------------- actions
+  async function loadDemo() {
+    if (state.busy) return;
+    if (state.people.length && !state.demo && !confirm('Replace the current chart with the demo company? Export it first if you want to keep it.')) return;
+    try {
+      const res = await fetch('/static/demo.json');
+      if (!res.ok) throw new Error();
+      const d = await res.json();
+      Object.assign(state, {
+        company: d.company, query: '', importOnly: false, demo: true, people: d.people || [],
+        wikidata: null, search: null, headcount: null, filter: '', dept: '', focus: '', selectedId: null,
+        notices: [{ level: 'info', text: 'Demo: a fictional company to try the app. Click a card, switch to Graph, filter, edit. Type a real company above, or import your own directory, to start for real.' }],
+      });
+      state.collapsed.clear();
+      el.filter.value = ''; el.company.value = '';
+      hideInspector();
+      saveChart();
+      renderNotices(); render(true);
+    } catch {
+      toast('Could not load the demo', 'error');
+    }
+  }
+
+  async function mapCompany(raw) {
+    const company = String(raw || '').trim();
+    if (!company) { toast('Enter a company name or a LinkedIn company URL', 'error'); el.company.focus(); return; }
+    if (state.busy) return;
+    const provider = currentProvider();
+    const sameTarget = state.importOnly || (state.query && fold(state.query) === fold(company));
+    setBusy(true, `Mapping ${company}`,
+      provider === 'off' ? 'Reading Wikidata, Wikipedia and the company website. Usually 5–15 seconds.'
+        : (el.deep.checked ? 'Deep search: all sources plus many search queries with polite pauses. Up to 5 minutes.'
+          : 'Reading Wikidata, Wikipedia, the company website and the web. Usually 20–60 seconds.'), true);
+    try {
+      const res = await fetch('/api/map', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          company, search_provider: provider, search_depth: el.deep.checked ? 'deep' : 'standard',
+          searxng_url: el.searxUrl.value.trim() || null, current: sameTarget ? state.people : [],
+        }),
+      });
+      if (!res.ok) throw new Error(await readError(res));
+      const data = await res.json();
+      Object.assign(state, {
+        company: data.company, query: data.query, importOnly: false, demo: false, people: data.people || [],
+        wikidata: data.wikidata, search: data.search, headcount: (data.pages || {}).headcount || null,
+        filter: '', dept: '', focus: '', selectedId: null, notices: [],
+      });
+      state.collapsed.clear();
+      el.filter.value = '';
+      hideInspector();
+      if (data.wikidata && (!data.wikidata.ok || /failed|busy|rate limit/i.test(data.wikidata.message || ''))) {
+        state.notices.push({ level: 'warn', text: `Wikidata: ${data.wikidata.message}` });
+      }
+      const pg = data.pages || {};
+      if (pg.wikipedia && !pg.wikipedia.ok) state.notices.push({ level: 'warn', text: `Wikipedia: ${pg.wikipedia.message}` });
+      if (pg.website && pg.website.message && !pg.website.count) state.notices.push({ level: 'info', text: pg.website.message });
+      const sr = data.search;
+      if (sr && sr.enabled) {
+        if (!sr.ok) { state.notices.push({ level: 'warn', text: `Web search: ${sr.message}` }); setSearxDot('off'); }
+        else {
+          setSearxDot('ok');
+          if (sr.fallback || !sr.count || /stopped|failed|rate/i.test(sr.message)) state.notices.push({ level: 'info', text: sr.message });
+        }
+      } else if (sr) {
+        state.notices.push({ level: 'info', text: `${sr.message} Change it in the Search menu.` });
+      }
+      if (data.linkedin_slug) state.notices.push({ level: 'info', text: `LinkedIn URL detected: searched for "${data.query}" (slug: ${data.linkedin_slug}).` });
+      if (!state.people.length) state.notices.push({ level: 'warn', text: 'No people found. Try the full legal name (e.g. "Airbus SE"), a Wikidata Q-ID (e.g. Q2311), or import a directory.' });
+      saveChart();
+      renderNotices(); render(true);
+      toast(`${fmt(state.people.length)} people mapped for ${state.company}`);
+    } catch (err) {
+      toast(err.message || 'Mapping failed', 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function importFile(file) {
+    if (!file || state.busy) return;
+    if (file.size > 5 * 1024 * 1024) { toast('File too large (max 5 MB)', 'error'); return; }
+    setBusy(true, `Importing ${file.name}`, 'Reading, classifying and merging with the current chart.');
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      if (state.demo) {  // never mix the fictional demo with real data
+        Object.assign(state, { company: '', query: '', demo: false, people: [], wikidata: null, headcount: null, notices: [] });
+      }
+      fd.append('current', JSON.stringify(state.people));
+      const res = await fetch('/api/import-csv', { method: 'POST', body: fd });
+      if (!res.ok) throw new Error(await readError(res));
+      const data = await res.json();
+      if (!state.company) {
+        state.company = file.name.replace(/\.(csv|json)$/i, '').replace(/[_-]+/g, ' ').trim() || 'Imported directory';
+        state.importOnly = true;
+      }
+      state.people = data.people || [];
+      state.selectedId = null;
+      let text = `Imported ${data.imported} row${data.imported === 1 ? '' : 's'} from ${file.name}`;
+      if (data.merged_duplicates) text += ` · ${data.merged_duplicates} merged as duplicates`;
+      if (data.skipped) text += ` · ${data.skipped} skipped (no name)`;
+      state.notices = state.notices.filter((n) => !n.text.startsWith('Imported ')).concat({ level: 'info', text: `${text}.` });
+      saveChart();
+      renderNotices(); render(true);
+      toast(text);
+    } catch (err) {
+      toast(err.message || 'Import failed', 'error');
+    } finally {
+      setBusy(false);
+      el.fileInput.value = '';
+    }
+  }
+
+  function download(name, content, type) {
+    const blob = new Blob([content], { type });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  const stamp = () => new Date().toISOString().slice(0, 10);
+  const exportRows = () => ((state.filter.trim() || state.dept) ? visiblePeople() : state.people);
+  const EXPORT_FIELDS = ['id', 'name', 'role', 'department', 'department_explicit', 'tier', 'tier_label', 'sources',
+    'url', 'wikidata_url', 'source_url', 'photo', 'email', 'snippet', 'notes'];
+
+  function exportJSON() {
+    const people = exportRows().map((p) => Object.fromEntries(EXPORT_FIELDS.map((k) => [k, p[k] ?? (k === 'sources' ? [] : '')])));
+    const payload = { app: 'OrgScrapper', company: state.company, exported_at: new Date().toISOString(),
+      filter: [state.dept, state.filter.trim()].filter(Boolean).join(' / ') || null, count: people.length, people };
+    download(`orgscrapper-${slugify(state.company)}-${stamp()}.json`, JSON.stringify(payload, null, 2), 'application/json');
+    toast(`Exported ${fmt(people.length)} people as JSON`);
+  }
+  function csvCell(v) {
+    let s = String(v ?? '');
+    if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`; // spreadsheet formula-injection guard
+    return /[",\n\r;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  }
+  function exportCSV() {
+    const cols = ['name', 'role', 'department', 'tier', 'tier_label', 'sources', 'url', 'wikidata_url', 'source_url', 'photo', 'email', 'snippet', 'notes'];
+    const lines = [cols.join(',')];
+    for (const p of exportRows()) lines.push(cols.map((c) => csvCell(c === 'sources' ? (p.sources || []).join(';') : p[c])).join(','));
+    download(`orgscrapper-${slugify(state.company)}-${stamp()}.csv`, '\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+    toast(`Exported ${fmt(lines.length - 1)} people as CSV`);
+  }
+
+  // ---------------------------------------------------------------- search settings
+  const currentProvider = () => (el.providerRadios.find((r) => r.checked) || {}).value || 'auto';
+  function updateProviderUI() {
+    const p = currentProvider();
+    el.searchLabel.textContent = `Search: ${PROVIDER_INFO[p][0]}`;
+    el.providerHelp.textContent = (!state.builtinAvailable && (p === 'auto' || p === 'builtin'))
+      ? 'The ddgs package is missing on the server: run "pip install ddgs".' : '';
+    el.searxRow.hidden = p === 'builtin' || p === 'off';
+    el.searxPingResult.hidden = el.searxRow.hidden;
+    el.deep.disabled = p === 'off';
+  }
+  function setSearxDot(status) { el.searxDot.className = `dot${status === 'ok' ? ' ok' : status === 'off' ? ' off' : ''}`; }
+  function togglePopover(open) {
+    const show = open ?? el.searxPanel.hidden;
+    el.searxPanel.hidden = !show;
+    el.searxToggle.setAttribute('aria-expanded', String(show));
+    el.searxChevron.style.transform = show ? 'rotate(180deg)' : '';
+  }
+  async function pingSearx() {
+    const url = el.searxUrl.value.trim();
+    if (!url) { el.searxPingResult.textContent = 'Enter a URL first.'; return; }
+    el.searxPingResult.style.color = '';
+    el.searxPingResult.textContent = 'Testing…';
+    try {
+      const res = await fetch(`/api/searxng/ping?url=${encodeURIComponent(url)}`);
+      const data = await res.json();
+      el.searxPingResult.textContent = data.message;
+      el.searxPingResult.style.color = data.json ? 'var(--ok)' : 'var(--warn)';
+      setSearxDot(data.json ? 'ok' : 'off');
+    } catch {
+      el.searxPingResult.textContent = 'Could not reach the OrgScrapper backend.';
+      el.searxPingResult.style.color = 'var(--err)';
+    }
+  }
+  function setView(v) {
+    if (state.view === v) return;
+    state.view = v;
+    el.viewChart.classList.toggle('on', v === 'chart');
+    el.viewGraph.classList.toggle('on', v === 'graph');
+    saveSettings();
+    render(true);
+  }
+
+  // ---------------------------------------------------------------- events
+  el.form.addEventListener('submit', (e) => { e.preventDefault(); mapCompany(el.company.value); });
+  document.querySelectorAll('#quickPicks [data-company]').forEach((b) =>
+    b.addEventListener('click', () => { el.company.value = b.dataset.company; mapCompany(b.dataset.company); }));
+  $('emptyImport').addEventListener('click', () => el.fileInput.click());
+  $('emptyDemo').addEventListener('click', loadDemo);
+  el.importBtn.addEventListener('click', () => el.fileInput.click());
+  el.addBtn.addEventListener('click', openAddDialog);
+  el.fileInput.addEventListener('change', () => importFile(el.fileInput.files[0]));
+  el.searxToggle.addEventListener('click', () => togglePopover());
+  document.addEventListener('mousedown', (e) => {
+    if (!el.searxPanel.hidden && !el.searxPanel.contains(e.target) && !el.searxToggle.contains(e.target)) togglePopover(false);
+  });
+  el.providerRadios.forEach((r) => r.addEventListener('change', () => { saveSettings(); setSearxDot(''); updateProviderUI(); }));
+  el.searxUrl.addEventListener('change', saveSettings);
+  el.deep.addEventListener('change', saveSettings);
+  el.searxPing.addEventListener('click', pingSearx);
+  let filterTimer = null;
+  el.filter.addEventListener('input', () => {
+    clearTimeout(filterTimer);
+    filterTimer = setTimeout(() => { state.filter = el.filter.value; render(true); }, 120);
+  });
+  el.chips.addEventListener('click', (e) => {
+    const c = e.target.closest('[data-dept]');
+    if (!c) return;
+    state.dept = c.dataset.dept;
+    render(true);
+  });
+  el.viewChart.addEventListener('click', () => setView('chart'));
+  el.viewGraph.addEventListener('click', () => setView('graph'));
+  el.exportJson.addEventListener('click', exportJSON);
+  el.exportCsv.addEventListener('click', exportCSV);
+  el.themeBtn.addEventListener('click', () => {
+    const root = document.documentElement;
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    saveSettings();
+  });
+  $('zoomIn').addEventListener('click', () => svg.transition().duration(180).call(zoom.scaleBy, 1.25));
+  $('zoomOut').addEventListener('click', () => svg.transition().duration(180).call(zoom.scaleBy, 0.8));
+  $('zoomFit').addEventListener('click', () => fitView(true));
+  $('focusExit').addEventListener('click', () => { state.focus = ''; applyFocus(); if (state.selectedId) renderPerson(findPerson(state.selectedId)); });
+  el.drawerClose.addEventListener('click', closePerson);
+  el.drawerBackdrop.addEventListener('click', hideInspector);
+  el.inspHide.addEventListener('click', hideInspector);
+  el.infoBtn.addEventListener('click', openInspector);
+  el.drawerBody.addEventListener('click', async (e) => {
+    const go = e.target.closest('[data-goto]');
+    if (go) { selectPerson(go.dataset.goto); return; }
+    const row = e.target.closest('[data-focus]');
+    if (row) { setFocus(row.dataset.focus); return; }
+    const act = e.target.closest('[data-act]');
+    if (!act) return;
+    const p = state.selectedId && findPerson(state.selectedId);
+    switch (act.dataset.act) {
+      case 'import': el.fileInput.click(); break;
+      case 'add': openAddDialog(); break;
+      case 'clear': clearChart(); break;
+      case 'demo': loadDemo(); break;
+      case 'delete': if (p) deletePerson(p.id); break;
+      case 'focus': if (p) { setFocus(p.department); renderPerson(p); } break;
+      case 'copy':
+        if (!p) break;
+        try { await navigator.clipboard.writeText(`${p.name} — ${p.role}`); toast('Copied'); }
+        catch { toast('Clipboard not available in this browser', 'error'); }
+        break;
+      default: break;
+    }
+  });
+  el.bannerNotices.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-dismiss]');
+    if (!btn) return;
+    state.notices.splice(Number(btn.dataset.dismiss), 1);
+    renderNotices();
+  });
+  el.addForm.addEventListener('submit', (e) => { e.preventDefault(); addPerson(el.addForm); });
+  el.addDialog.addEventListener('click', (e) => { if (e.target.closest('[data-close]') || e.target === el.addDialog) el.addDialog.close(); });
+  svg.on('click', (e) => { if (e.target === svg.node() && state.selectedId) closePerson(); });
+
+  document.addEventListener('keydown', (e) => {
+    if (el.addDialog.open) return; // the dialog handles its own keys (Esc closes it)
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
+    if (e.key === 'Escape') {
+      if (typing) { document.activeElement.blur(); return; }
+      if (!el.searxPanel.hidden) togglePopover(false);
+      else if (state.focus) { state.focus = ''; applyFocus(); if (state.selectedId) renderPerson(findPerson(state.selectedId)); }
+      else if (state.selectedId) closePerson();
+      else hideInspector();
+      return;
+    }
+    if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === '/' && !el.filter.disabled) { e.preventDefault(); el.filter.focus(); }
+    else if (e.key === 'f' || e.key === 'F') fitView(true);
+  });
+  // Drag & drop a CSV/JSON anywhere on the canvas.
+  el.stage.addEventListener('dragover', (e) => { e.preventDefault(); });
+  el.stage.addEventListener('drop', (e) => { e.preventDefault(); const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) importFile(f); });
+  let resizeTimer = null;
+  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => fitView(false), 150); });
+
+  // ---------------------------------------------------------------- init
+  (async function init() {
+    const saved = loadSettings();
+    const savedProvider = ['auto', 'builtin', 'searxng', 'off'].includes(saved.provider) ? saved.provider : 'auto';
+    el.providerRadios.forEach((r) => { r.checked = r.value === savedProvider; });
+    el.searxUrl.value = saved.searxUrl || 'http://127.0.0.1:8080';
+    el.deep.checked = saved.deep !== false;
+    state.view = saved.view === 'graph' ? 'graph' : 'chart';
+    el.viewChart.classList.toggle('on', state.view === 'chart');
+    el.viewGraph.classList.toggle('on', state.view === 'graph');
+    const chart = loadChart();
+    if (chart) {
+      Object.assign(state, { company: chart.company || '', query: chart.query || '', importOnly: !!chart.importOnly, demo: !!chart.demo,
+        people: chart.people, wikidata: chart.wikidata || null, headcount: chart.headcount || null });
+      el.company.value = state.importOnly ? '' : (state.query || state.company);
+      const when = chart.saved_at ? new Date(chart.saved_at).toLocaleString() : '';
+      state.notices.push({ level: 'info', text: `Restored your last chart from this browser${when ? ` (saved ${when})` : ''}. Use "Clear chart" in the side panel to start over.` });
+    }
+    updateProviderUI();
+    renderNotices();
+    render(true);
+    try {
+      const cfg = await (await fetch('/api/config')).json();
+      if (!saved.searxUrl && cfg.default_searxng_url) el.searxUrl.value = cfg.default_searxng_url;
+      state.builtinAvailable = cfg.builtin_search_available !== false;
+    } catch { /* keep defaults */ }
+    updateProviderUI();
+    if (!chart) el.company.focus();
+  })();
+})();
+</script>
+</body>
+</html>

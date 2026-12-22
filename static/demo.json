@@ -1,0 +1,768 @@
+{
+ "app": "OrgScrapper",
+ "company": "Acme Robotics (demo)",
+ "demo": true,
+ "note": "Fictional company and people, for trying the app.",
+ "people": [
+  {
+   "id": "9ace51220248",
+   "name": "Amara Okafor",
+   "role": "Chair of the Board",
+   "department": "Executive / C-Level",
+   "department_explicit": false,
+   "tier": 1,
+   "tier_label": "C-Suite / Founder / Chairperson",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "Independent chair since 2022.",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "fbcbe09d286f",
+   "name": "Elena Marchetti",
+   "role": "Chief Executive Officer & Co-founder",
+   "department": "Executive / C-Level",
+   "department_explicit": false,
+   "tier": 1,
+   "tier_label": "C-Suite / Founder / Chairperson",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "Co-founded Acme Robotics in 2016 after ten years building warehouse automation.",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "78d9da8a255a",
+   "name": "Hiroshi Tanaka",
+   "role": "Chief Operating Officer",
+   "department": "Executive / C-Level",
+   "department_explicit": false,
+   "tier": 1,
+   "tier_label": "C-Suite / Founder / Chairperson",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "7a54d4f4c9c6",
+   "name": "Kwame Mensah",
+   "role": "Chief Technology Officer & Co-founder",
+   "department": "Executive / C-Level",
+   "department_explicit": false,
+   "tier": 1,
+   "tier_label": "C-Suite / Founder / Chairperson",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "Leads the robotics platform and the research lab.",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "52778a76b181",
+   "name": "Nadia Petrova",
+   "role": "Chief People Officer",
+   "department": "Executive / C-Level",
+   "department_explicit": false,
+   "tier": 1,
+   "tier_label": "C-Suite / Founder / Chairperson",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "Built the hiring process from 30 to 400 people.",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "9b974ac80b7e",
+   "name": "Sofia Lindqvist",
+   "role": "Chief Financial Officer",
+   "department": "Executive / C-Level",
+   "department_explicit": false,
+   "tier": 1,
+   "tier_label": "C-Suite / Founder / Chairperson",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "Joined from a logistics scale-up; owns finance, legal and procurement.",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "92f4b417e950",
+   "name": "Rafael Ferreira",
+   "role": "Board Member",
+   "department": "Executive / C-Level",
+   "department_explicit": false,
+   "tier": 2,
+   "tier_label": "VP / Director / Board",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "1b54adb98329",
+   "name": "Jonas Weber",
+   "role": "Director of Platform Engineering",
+   "department": "Engineering & IT",
+   "department_explicit": false,
+   "tier": 2,
+   "tier_label": "VP / Director / Board",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "c0105b59cd85",
+   "name": "Priya Raman",
+   "role": "VP Engineering",
+   "department": "Engineering & IT",
+   "department_explicit": false,
+   "tier": 2,
+   "tier_label": "VP / Director / Board",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "Runs the four engineering groups, about 120 people.",
+   "email": "",
+   "notes": "Sponsor of the 2026 org review.",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "82368eedb431",
+   "name": "Fatima Zahra Benali",
+   "role": "Engineering Manager, Perception",
+   "department": "Engineering & IT",
+   "department_explicit": false,
+   "tier": 3,
+   "tier_label": "Manager / Team Lead / Head of",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "314cc14b24c7",
+   "name": "Mei Chen",
+   "role": "Head of Data",
+   "department": "Engineering & IT",
+   "department_explicit": false,
+   "tier": 3,
+   "tier_label": "Manager / Team Lead / Head of",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "Data platform, analytics and the fleet telemetry pipeline.",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "a88cbc891c76",
+   "name": "Tomás Álvarez",
+   "role": "Engineering Manager, Navigation",
+   "department": "Engineering & IT",
+   "department_explicit": false,
+   "tier": 3,
+   "tier_label": "Manager / Team Lead / Head of",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "ef507d71ae66",
+   "name": "Aisha Khan",
+   "role": "Machine Learning Engineer",
+   "department": "Engineering & IT",
+   "department_explicit": false,
+   "tier": 4,
+   "tier_label": "Individual Contributor / Other",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "d1b38624e512",
+   "name": "Lena Novak",
+   "role": "Security Engineer",
+   "department": "Engineering & IT",
+   "department_explicit": false,
+   "tier": 4,
+   "tier_label": "Individual Contributor / Other",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "0bb0fbac7c74",
+   "name": "Liam Murphy",
+   "role": "Field Service Technician",
+   "department": "Engineering & IT",
+   "department_explicit": false,
+   "tier": 4,
+   "tier_label": "Individual Contributor / Other",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "e8839d335ded",
+   "name": "Mateo Rossi",
+   "role": "Embedded Software Engineer",
+   "department": "Engineering & IT",
+   "department_explicit": false,
+   "tier": 4,
+   "tier_label": "Individual Contributor / Other",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "4ce3e91369d0",
+   "name": "Noah Dubois",
+   "role": "Senior Software Engineer",
+   "department": "Engineering & IT",
+   "department_explicit": false,
+   "tier": 4,
+   "tier_label": "Individual Contributor / Other",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "b05d99cba1b0",
+   "name": "Oliver Grant",
+   "role": "Data Engineer",
+   "department": "Engineering & IT",
+   "department_explicit": false,
+   "tier": 4,
+   "tier_label": "Individual Contributor / Other",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "259790c808ac",
+   "name": "Yuki Sato",
+   "role": "Site Reliability Engineer",
+   "department": "Engineering & IT",
+   "department_explicit": false,
+   "tier": 4,
+   "tier_label": "Individual Contributor / Other",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "6fa09e0935d2",
+   "name": "Chloé Martin",
+   "role": "VP Product",
+   "department": "Product & Design",
+   "department_explicit": false,
+   "tier": 2,
+   "tier_label": "VP / Director / Board",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "Owns the product roadmap for the fleet manager and the robot SDK.",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "53c28649c245",
+   "name": "Daniel Kim",
+   "role": "Head of Design",
+   "department": "Product & Design",
+   "department_explicit": false,
+   "tier": 3,
+   "tier_label": "Manager / Team Lead / Head of",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "194ff1fbbf7d",
+   "name": "Sara Haddad",
+   "role": "Senior Product Manager",
+   "department": "Product & Design",
+   "department_explicit": false,
+   "tier": 3,
+   "tier_label": "Manager / Team Lead / Head of",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "a9d313caf9de",
+   "name": "Ines Moreau",
+   "role": "Product Designer",
+   "department": "Product & Design",
+   "department_explicit": false,
+   "tier": 4,
+   "tier_label": "Individual Contributor / Other",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "2d3e7b5992c3",
+   "name": "Ravi Patel",
+   "role": "UX Researcher",
+   "department": "Product & Design",
+   "department_explicit": false,
+   "tier": 4,
+   "tier_label": "Individual Contributor / Other",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "4c49a5d788e5",
+   "name": "Grace O'Neill",
+   "role": "VP Sales EMEA",
+   "department": "Sales & Marketing",
+   "department_explicit": false,
+   "tier": 2,
+   "tier_label": "VP / Director / Board",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "Opened the Paris, Berlin and Madrid offices.",
+   "email": "",
+   "notes": "Prefers email over calls.",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "c08d5486566f",
+   "name": "Marco Bianchi",
+   "role": "Director of Marketing",
+   "department": "Sales & Marketing",
+   "department_explicit": false,
+   "tier": 2,
+   "tier_label": "VP / Director / Board",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "e1c22e699e23",
+   "name": "Ana Costa",
+   "role": "Marketing Manager",
+   "department": "Sales & Marketing",
+   "department_explicit": false,
+   "tier": 3,
+   "tier_label": "Manager / Team Lead / Head of",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "99ced4f4c384",
+   "name": "Ethan Brooks",
+   "role": "Customer Success Manager",
+   "department": "Sales & Marketing",
+   "department_explicit": false,
+   "tier": 3,
+   "tier_label": "Manager / Team Lead / Head of",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "b782b44d2571",
+   "name": "Julia Schmidt",
+   "role": "Head of Partnerships",
+   "department": "Sales & Marketing",
+   "department_explicit": false,
+   "tier": 3,
+   "tier_label": "Manager / Team Lead / Head of",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "c0a8ea4d76bc",
+   "name": "Ahmed Youssef",
+   "role": "Account Executive",
+   "department": "Sales & Marketing",
+   "department_explicit": false,
+   "tier": 4,
+   "tier_label": "Individual Contributor / Other",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "fa903d790e0b",
+   "name": "Camille Laurent",
+   "role": "Account Executive",
+   "department": "Sales & Marketing",
+   "department_explicit": false,
+   "tier": 4,
+   "tier_label": "Individual Contributor / Other",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "53e3ffaedd0a",
+   "name": "Leila Farahani",
+   "role": "Content Marketing Specialist",
+   "department": "Sales & Marketing",
+   "department_explicit": false,
+   "tier": 4,
+   "tier_label": "Individual Contributor / Other",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "7fa58c8c1b14",
+   "name": "Samuel Adeyemi",
+   "role": "Talent Acquisition Lead",
+   "department": "People / HR",
+   "department_explicit": false,
+   "tier": 3,
+   "tier_label": "Manager / Team Lead / Head of",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "790114b1ecc1",
+   "name": "Hannah Becker",
+   "role": "Technical Recruiter",
+   "department": "People / HR",
+   "department_explicit": false,
+   "tier": 4,
+   "tier_label": "Individual Contributor / Other",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "dc8b23303306",
+   "name": "Paul Nguyen",
+   "role": "HR Business Partner",
+   "department": "People / HR",
+   "department_explicit": false,
+   "tier": 4,
+   "tier_label": "Individual Contributor / Other",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "4d523faba49b",
+   "name": "Clara Johansson",
+   "role": "Head of Legal",
+   "department": "Finance & Legal",
+   "department_explicit": false,
+   "tier": 3,
+   "tier_label": "Manager / Team Lead / Head of",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "14c492ce298d",
+   "name": "Omar Haddad",
+   "role": "Procurement Manager",
+   "department": "Finance & Legal",
+   "department_explicit": false,
+   "tier": 3,
+   "tier_label": "Manager / Team Lead / Head of",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "84fad75340b7",
+   "name": "Isabel Ortega",
+   "role": "Accountant",
+   "department": "Finance & Legal",
+   "department_explicit": false,
+   "tier": 4,
+   "tier_label": "Individual Contributor / Other",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "c19d6f9c58c3",
+   "name": "Victor Morel",
+   "role": "Financial Controller",
+   "department": "Finance & Legal",
+   "department_explicit": false,
+   "tier": 4,
+   "tier_label": "Individual Contributor / Other",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  },
+  {
+   "id": "a0faccdc47b2",
+   "name": "Zoe Williams",
+   "role": "Office Manager",
+   "department": "Other / General",
+   "department_explicit": false,
+   "tier": 3,
+   "tier_label": "Manager / Team Lead / Head of",
+   "photo": "",
+   "url": "",
+   "wikidata_url": "",
+   "source_url": "",
+   "snippet": "",
+   "email": "",
+   "notes": "",
+   "sources": [
+    "Demo"
+   ]
+  }
+ ]
+}
