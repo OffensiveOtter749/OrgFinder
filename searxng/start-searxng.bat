@@ -1,9 +1,9 @@
 @echo off
-rem Starts the optional SearXNG search engine for OrgScrapper, on http://127.0.0.1:8080 only.
+rem Starts the optional SearXNG search engine for OrgFinder, on http://127.0.0.1:8080 only.
 rem Needs Docker Desktop. Double-click this file; the first start downloads SearXNG (about 200 MB).
 setlocal
 cd /d "%~dp0"
-title SearXNG for OrgScrapper
+title SearXNG for OrgFinder
 
 set "DOCKER=docker"
 where docker >nul 2>nul || (
@@ -13,7 +13,7 @@ where docker >nul 2>nul || (
     set "DOCKER=%ProgramFiles%\Docker\Docker\resources\bin\docker.exe"
   ) else (
     echo Docker is not installed. Install Docker Desktop from https://www.docker.com/products/docker-desktop/
-    echo OrgScrapper works without SearXNG: it then uses its built-in web search.
+    echo OrgFinder works without SearXNG: it then uses its built-in web search.
     pause
     exit /b 1
   )
@@ -51,7 +51,7 @@ exit /b 1
 :ready
 echo.
 echo SearXNG is running at http://127.0.0.1:8080
-echo In OrgScrapper, open the Search menu and choose Auto or SearXNG only.
+echo In OrgFinder, open the Search menu and choose Auto or SearXNG only.
 echo It starts again with Docker Desktop. To stop it: docker stop searxng
 pause
 exit /b 0

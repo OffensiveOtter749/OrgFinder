@@ -1,9 +1,9 @@
-"""Build the ready-to-share OrgScrapper package for the current system.
+"""Build the ready-to-share OrgFinder package for the current system.
 
     pip install -r requirements.txt pyinstaller
     python packaging/build.py
 
-Produces dist/OrgScrapper-<windows|macos|linux>.zip containing the single-file executable, a
+Produces dist/OrgFinder-<windows|macos|linux>.zip containing the single-file executable, a
 bilingual quick-start guide, the sample directory, the licence and the optional SearXNG files.
 The same script runs in the GitHub release workflow.
 """
@@ -37,24 +37,24 @@ def system_name() -> str:
 def build_executable(windows: bool, work: str) -> str:
     """PyInstaller works in a temporary folder: its logs hold local paths that must not stay in the project."""
     cmd = [
-        sys.executable, "-m", "PyInstaller", "--onefile", "--noconfirm", "--clean", "--name", "OrgScrapper",
+        sys.executable, "-m", "PyInstaller", "--onefile", "--noconfirm", "--clean", "--name", "OrgFinder",
         "--distpath", os.path.join(work, "exe"), "--workpath", os.path.join(work, "work"), "--specpath", work,
         "--add-data", f"{os.path.join(ROOT, 'static')}{os.pathsep}static",
         "--collect-submodules", "uvicorn", "--collect-submodules", "ddgs", "--collect-all", "primp",
     ]
     if windows:
-        cmd += ["--icon", os.path.join(PACKAGING, "orgscrapper.ico")]
+        cmd += ["--icon", os.path.join(PACKAGING, "orgfinder.ico")]
     cmd.append(os.path.join(ROOT, "app.py"))
     print("Running PyInstaller ...", flush=True)
     subprocess.run(cmd, check=True, cwd=ROOT)
-    return os.path.join(work, "exe", "OrgScrapper.exe" if windows else "OrgScrapper")
+    return os.path.join(work, "exe", "OrgFinder.exe" if windows else "OrgFinder")
 
 
 def main() -> None:
     windows = platform.system() == "Windows"
     version = app_version()
-    name = f"OrgScrapper-{system_name()}"
-    work = tempfile.mkdtemp(prefix="orgscrapper-build-")
+    name = f"OrgFinder-{system_name()}"
+    work = tempfile.mkdtemp(prefix="orgfinder-build-")
     try:
         package(windows, version, name, build_executable(windows, work))
     finally:
@@ -87,13 +87,13 @@ def package(windows: bool, version: str, name: str, exe: str) -> None:
                 arc = os.path.join(name, os.path.relpath(path, stage)).replace(os.sep, "/")
                 info = zipfile.ZipInfo.from_file(path, arc)
                 info.compress_type = zipfile.ZIP_DEFLATED
-                executable = file in ("OrgScrapper", "start-searxng.sh")
+                executable = file in ("OrgFinder", "start-searxng.sh")
                 mode = 0o755 if executable else 0o644
                 info.external_attr = (stat.S_IFREG | mode) << 16
                 with open(path, "rb") as fh:
                     zf.writestr(info, fh.read())
     size = os.path.getsize(archive) / 1e6
-    print(f"\nOrgScrapper {version}: {archive} ({size:.0f} MB)")
+    print(f"\nOrgFinder {version}: {archive} ({size:.0f} MB)")
 
 
 if __name__ == "__main__":

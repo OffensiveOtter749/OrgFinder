@@ -1,4 +1,4 @@
-# Contributing to OrgScrapper
+# Contributing to OrgFinder
 
 Thanks for helping. Bug reports, fixes, new job-title keywords and translations are all welcome.
 
@@ -19,7 +19,7 @@ no build step): edit it and reload the page.
   Add a test for any behaviour you change, in `tests/test_app.py`.
 - Keep the app free to run: no paid API, no API key, no mandatory account or service.
 - Keep requests polite: pauses between queries, page limits, `robots.txt` respected.
-- Keep the scope: OrgScrapper reads public search results, public pages and the user's own files. Pull
+- Keep the scope: OrgFinder reads public search results, public pages and the user's own files. Pull
   requests that log in to sites, bypass rate limits or bot protection, guess e-mail addresses, or
   collect data about private individuals beyond their public professional profile will not be accepted.
 
@@ -34,6 +34,6 @@ no build step): edit it and reload the page.
 ## Reporting a bug
 
 Open an issue with: what you did, what you expected, what happened, the company name if relevant, and
-the text of the window where OrgScrapper runs.
+the text of the window where OrgFinder runs.
 
 Security problems: see [SECURITY.md](SECURITY.md).

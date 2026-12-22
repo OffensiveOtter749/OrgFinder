@@ -18,14 +18,14 @@ jobs:
       matrix:
         include:
           - os: windows-latest
-            name: OrgScrapper-windows
-            exe: OrgScrapper.exe
+            name: OrgFinder-windows
+            exe: OrgFinder.exe
           - os: macos-latest
-            name: OrgScrapper-macos
-            exe: OrgScrapper
+            name: OrgFinder-macos
+            exe: OrgFinder
           - os: ubuntu-latest
-            name: OrgScrapper-linux
-            exe: OrgScrapper
+            name: OrgFinder-linux
+            exe: OrgFinder
     runs-on: ${{ matrix.os }}
     defaults:
       run:

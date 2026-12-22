@@ -1,5 +1,5 @@
 """
-OrgScrapper - interactive organisational charts built from free, public data.
+OrgFinder - interactive organisational charts built from free, public data.
 
 Data sources (no paid APIs):
   1. Wikidata (SPARQL)       - CEO, founders, chairpersons, board members, notable employees, photos
@@ -45,14 +45,14 @@ from pydantic import BaseModel, Field
 # --------------------------------------------------------------------------------------
 # Configuration
 # --------------------------------------------------------------------------------------
-APP_NAME = "OrgScrapper"
+APP_NAME = "OrgFinder"
 VERSION = "1.1.0"
-HOST = os.environ.get("ORGSCRAPPER_HOST", "127.0.0.1")
-PORT = int(os.environ.get("ORGSCRAPPER_PORT", "8000"))
-DEFAULT_SEARXNG_URL = os.environ.get("ORGSCRAPPER_SEARXNG_URL", "http://127.0.0.1:8080")
-OPEN_BROWSER = os.environ.get("ORGSCRAPPER_NO_BROWSER", "").strip().lower() not in ("1", "true", "yes")
+HOST = os.environ.get("ORGFINDER_HOST", "127.0.0.1")
+PORT = int(os.environ.get("ORGFINDER_PORT", "8000"))
+DEFAULT_SEARXNG_URL = os.environ.get("ORGFINDER_SEARXNG_URL", "http://127.0.0.1:8080")
+OPEN_BROWSER = os.environ.get("ORGFINDER_NO_BROWSER", "").strip().lower() not in ("1", "true", "yes")
 USER_AGENT = (
-    f"OrgScrapper/{VERSION} (self-hosted org chart tool; "
+    f"OrgFinder/{VERSION} (self-hosted org chart tool; "
     "https://www.mediawiki.org/wiki/Wikidata_Query_Service/User_Manual) python-requests"
 )
 
@@ -64,9 +64,9 @@ SEARXNG_DELAY_S = 0.5
 BUILTIN_DELAY_S = 1.0
 BUILTIN_MAX_MISSES = 3  # stop after this many failed queries in a row: insisting prolongs a block
 SEARCH_CACHE_S = 6 * 3600  # re-mapping the same company reuses its results (memory only)
-SEARCH_REGION = os.environ.get("ORGSCRAPPER_SEARCH_REGION", "us-en")
+SEARCH_REGION = os.environ.get("ORGFINDER_SEARCH_REGION", "us-en")
 # Web engines that honour "site:" (encyclopedia backends of ddgs are skipped on purpose).
-SEARCH_BACKENDS = os.environ.get("ORGSCRAPPER_SEARCH_BACKENDS", "duckduckgo,brave,mojeek,startpage,yahoo")
+SEARCH_BACKENDS = os.environ.get("ORGFINDER_SEARCH_BACKENDS", "duckduckgo,brave,mojeek,startpage,yahoo")
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 
 
@@ -1325,7 +1325,7 @@ def fetch_website(site: str) -> tuple[list[dict], dict]:
             except (SourceError, requests.RequestException):
                 rp.parse([])  # no readable robots.txt: no restriction
             robots[origin] = rp
-        return robots[origin].can_fetch("OrgScrapper", url)
+        return robots[origin].can_fetch("OrgFinder", url)
 
     people: list[dict] = []
     visited: set[str] = set()
@@ -1950,7 +1950,7 @@ def searxng_ping(url: str = Query(DEFAULT_SEARXNG_URL, max_length=500)) -> dict:
     except ValueError as exc:
         return {"online": False, "json": False, "message": str(exc)}
     try:
-        r = HTTP.get(endpoint, params={"q": "orgscrapper", "format": "json"}, timeout=8)
+        r = HTTP.get(endpoint, params={"q": "orgfinder", "format": "json"}, timeout=8)
     except requests.RequestException:
         return {"online": False, "json": False, "message": f"Not reachable at {url}."}
     if r.status_code == 403:
@@ -2084,7 +2084,7 @@ def open_browser(host: str, port: int) -> None:
 
 
 def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(prog="orgscrapper", description=f"{APP_NAME} - interactive org charts from public data.")
+    parser = argparse.ArgumentParser(prog="orgfinder", description=f"{APP_NAME} - interactive org charts from public data.")
     parser.add_argument("--host", default=HOST, help=f"bind address (default: {HOST})")
     parser.add_argument("--port", type=int, default=PORT,
                         help=f"preferred port (default: {PORT}); the next free port is used if it is busy")
@@ -2113,7 +2113,7 @@ def main(argv: Optional[list[str]] = None) -> None:
     if not args.no_browser:
         print("  Your browser opens by itself. If it does not, copy the address above into it.")
     print(f"  Built-in web search: {'available' if DDGS_AVAILABLE else 'missing - pip install ddgs'}")
-    print("  Keep this window open while you use OrgScrapper. Close it (or press Ctrl+C) to stop.\n", flush=True)
+    print("  Keep this window open while you use OrgFinder. Close it (or press Ctrl+C) to stop.\n", flush=True)
     if not args.no_browser:
         threading.Timer(1.5, open_browser, args=(args.host, port)).start()
     uvicorn.run(app, host=args.host, port=port, log_level="warning")

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Starts the optional SearXNG search engine for OrgScrapper, on http://127.0.0.1:8080 only.
+# Starts the optional SearXNG search engine for OrgFinder, on http://127.0.0.1:8080 only.
 # Needs Docker. Run it with:  sh searxng/start-searxng.sh
 # The first start downloads SearXNG (about 200 MB).
 set -e
@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 
 if ! command -v docker >/dev/null 2>&1; then
   echo "Docker is not installed: https://www.docker.com/products/docker-desktop/"
-  echo "OrgScrapper works without SearXNG: it then uses its built-in web search."
+  echo "OrgFinder works without SearXNG: it then uses its built-in web search."
   exit 1
 fi
 if ! docker info >/dev/null 2>&1; then
@@ -33,7 +33,7 @@ i=0
 while [ $i -lt 60 ]; do
   if curl -sf "http://127.0.0.1:8080/search?q=test&format=json" >/dev/null 2>&1; then
     echo "SearXNG is running at http://127.0.0.1:8080"
-    echo "In OrgScrapper, open the Search menu and choose Auto or SearXNG only."
+    echo "In OrgFinder, open the Search menu and choose Auto or SearXNG only."
     echo "To stop it: docker stop searxng"
     exit 0
   fi

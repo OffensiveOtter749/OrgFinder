@@ -11,23 +11,23 @@ import pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-import app as orgscrapper  # noqa: E402
+import app as orgfinder  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 
 @pytest.fixture()
 def A(monkeypatch):
     """The app module with every network source replaced by an offline stub."""
-    orgscrapper._SEARCH_CACHE.clear()
-    orgscrapper._INTL_CACHE.clear()
-    monkeypatch.setattr(orgscrapper, "LOCAL_ONLY", False)
-    monkeypatch.setattr(orgscrapper, "SEARXNG_DELAY_S", 0)
-    monkeypatch.setattr(orgscrapper, "BUILTIN_DELAY_S", 0)
-    monkeypatch.setattr(orgscrapper, "fetch_wikidata", lambda name: (
-        [orgscrapper.make_person("Jane Boss", "CEO", sources=["Wikidata"])],
+    orgfinder._SEARCH_CACHE.clear()
+    orgfinder._INTL_CACHE.clear()
+    monkeypatch.setattr(orgfinder, "LOCAL_ONLY", False)
+    monkeypatch.setattr(orgfinder, "SEARXNG_DELAY_S", 0)
+    monkeypatch.setattr(orgfinder, "BUILTIN_DELAY_S", 0)
+    monkeypatch.setattr(orgfinder, "fetch_wikidata", lambda name: (
+        [orgfinder.make_person("Jane Boss", "CEO", sources=["Wikidata"])],
         {"ok": True, "entity": None, "count": 1, "message": ""}))
-    monkeypatch.setattr(orgscrapper, "fetch_public_pages", lambda qid: ([], {}))
-    return orgscrapper
+    monkeypatch.setattr(orgfinder, "fetch_public_pages", lambda qid: ([], {}))
+    return orgfinder
 
 
 @pytest.fixture()

@@ -1,6 +1,6 @@
 #!/bin/sh
-# OrgScrapper - macOS / Linux launcher for the source version.
-# Run it with:  sh orgscrapper.sh
+# OrgFinder - macOS / Linux launcher for the source version.
+# Run it with:  sh orgfinder.sh
 # The first start creates a private Python environment (.venv) and installs the dependencies;
 # later starts open the app straight away.
 set -e
@@ -17,7 +17,7 @@ done
 if [ -z "$PY" ]; then
   echo "Python 3.10 or newer was not found."
   echo "Install it from https://www.python.org/downloads/ (macOS) or with your package manager (Linux),"
-  echo "or download the ready-made OrgScrapper zip for your system, which needs no Python."
+  echo "or download the ready-made OrgFinder zip for your system, which needs no Python."
   exit 1
 fi
 

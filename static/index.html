@@ -3,23 +3,26 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>OrgScrapper</title>
+  <title>OrgFinder</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%231b1b1a'/%3E%3Crect x='12' y='6' width='8' height='6' rx='1' fill='white'/%3E%3Crect x='5' y='20' width='8' height='6' rx='1' fill='white'/%3E%3Crect x='19' y='20' width='8' height='6' rx='1' fill='white'/%3E%3Cpath d='M16 12v4M9 20v-4h14v4' stroke='white' stroke-width='1.6' fill='none'/%3E%3C/svg%3E" />
   <script>
     // Apply the saved (or system) theme before first paint.
     (function () {
-      // Keep what was saved under the app's former name (OrgMapper).
+      // Keep what was saved under the app's former names (OrgScrapper, then OrgMapper).
       try {
         ['settings', 'chart'].forEach(function (k) {
-          var before = 'orgmapper.' + k + '.v1', now = 'orgscrapper.' + k + '.v1';
-          if (localStorage.getItem(now) === null && localStorage.getItem(before) !== null) {
-            localStorage.setItem(now, localStorage.getItem(before));
+          var now = 'orgfinder.' + k + '.v1';
+          ['orgscrapper', 'orgmapper'].forEach(function (old) {
+            var before = old + '.' + k + '.v1';
+            if (localStorage.getItem(now) === null && localStorage.getItem(before) !== null) {
+              localStorage.setItem(now, localStorage.getItem(before));
+            }
             localStorage.removeItem(before);
-          }
+          });
         });
       } catch (e) { /* storage unavailable */ }
       var t = null;
-      try { t = (JSON.parse(localStorage.getItem('orgscrapper.settings.v1') || '{}') || {}).theme; } catch (e) { /* ignore */ }
+      try { t = (JSON.parse(localStorage.getItem('orgfinder.settings.v1') || '{}') || {}).theme; } catch (e) { /* ignore */ }
       if (t !== 'light' && t !== 'dark') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
       document.documentElement.dataset.theme = t;
     })();
@@ -328,7 +331,7 @@
   <header class="topbar">
     <div class="brand">
       <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="2" width="6" height="5" rx="1" fill="currentColor"/><rect x="1.5" y="13" width="6" height="5" rx="1" fill="currentColor"/><rect x="12.5" y="13" width="6" height="5" rx="1" fill="currentColor"/><path d="M10 7v3M4.5 13v-3h11v3" stroke="currentColor" stroke-width="1.3" fill="none"/></svg>
-      OrgScrapper
+      OrgFinder
     </div>
     <form id="mapForm" class="map-form" autocomplete="off">
       <input id="companyInput" class="input" type="text" maxlength="300" spellcheck="false"
@@ -494,8 +497,8 @@
   const L = { cardW: 240, cardH: 56, rowGap: 8, colGap: 12, indent: 30, spine: 13,
               deptW: 240, deptH: 48, deptGap: 56, rootW: 300, rootH: 64, deptY: 124, tierH: 26 };
   L.peopleTop = L.deptY + L.deptH + 20;
-  const STORE_KEY = 'orgscrapper.settings.v1';
-  const CHART_KEY = 'orgscrapper.chart.v1';
+  const STORE_KEY = 'orgfinder.settings.v1';
+  const CHART_KEY = 'orgfinder.chart.v1';
 
   // ---------------------------------------------------------------- state
   const state = {
@@ -961,7 +964,7 @@
       el.drawerBody.innerHTML = `
         <div class="sec">
           <h3>How it works</h3>
-          <p>Enter a company and press Map. OrgScrapper reads, in this order:</p>
+          <p>Enter a company and press Map. OrgFinder reads, in this order:</p>
           <ol class="steps">
             <li><b>Wikidata</b> — executives, founders, board members, notable employees</li>
             <li><b>Wikipedia</b> — leadership listed in the article's infobox</li>
@@ -1329,9 +1332,9 @@
 
   function exportJSON() {
     const people = exportRows().map((p) => Object.fromEntries(EXPORT_FIELDS.map((k) => [k, p[k] ?? (k === 'sources' ? [] : '')])));
-    const payload = { app: 'OrgScrapper', company: state.company, exported_at: new Date().toISOString(),
+    const payload = { app: 'OrgFinder', company: state.company, exported_at: new Date().toISOString(),
       filter: [state.dept, state.filter.trim()].filter(Boolean).join(' / ') || null, count: people.length, people };
-    download(`orgscrapper-${slugify(state.company)}-${stamp()}.json`, JSON.stringify(payload, null, 2), 'application/json');
+    download(`orgfinder-${slugify(state.company)}-${stamp()}.json`, JSON.stringify(payload, null, 2), 'application/json');
     toast(`Exported ${fmt(people.length)} people as JSON`);
   }
   function csvCell(v) {
@@ -1343,7 +1346,7 @@
     const cols = ['name', 'role', 'department', 'tier', 'tier_label', 'sources', 'url', 'wikidata_url', 'source_url', 'photo', 'email', 'snippet', 'notes'];
     const lines = [cols.join(',')];
     for (const p of exportRows()) lines.push(cols.map((c) => csvCell(c === 'sources' ? (p.sources || []).join(';') : p[c])).join(','));
-    download(`orgscrapper-${slugify(state.company)}-${stamp()}.csv`, '\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+    download(`orgfinder-${slugify(state.company)}-${stamp()}.csv`, '\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8');
     toast(`Exported ${fmt(lines.length - 1)} people as CSV`);
   }
 
@@ -1377,7 +1380,7 @@
       el.searxPingResult.style.color = data.json ? 'var(--ok)' : 'var(--warn)';
       setSearxDot(data.json ? 'ok' : 'off');
     } catch {
-      el.searxPingResult.textContent = 'Could not reach the OrgScrapper backend.';
+      el.searxPingResult.textContent = 'Could not reach the OrgFinder backend.';
       el.searxPingResult.style.color = 'var(--err)';
     }
   }

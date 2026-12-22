@@ -1,6 +1,6 @@
 # Security
 
-OrgScrapper is a local application: its server listens on `127.0.0.1` only, and it refuses API requests
+OrgFinder is a local application: its server listens on `127.0.0.1` only, and it refuses API requests
 sent by other websites open in your browser (cross-site requests and DNS rebinding).
 
 If you find a security problem, please do not open a public issue. Use GitHub's

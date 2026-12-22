@@ -1,11 +1,11 @@
-# OrgScrapper
+# OrgFinder
 
 **Build an interactive org chart of any company from public data and your own directory.
 Free, open source, and it runs on your own computer.**
 
 ![Org chart view: departments, seniority tiers and the person inspector](docs/screenshot-chart.png)
 
-Type a company name. OrgScrapper collects its leadership and public profiles from Wikidata, Wikipedia,
+Type a company name. OrgFinder collects its leadership and public profiles from Wikidata, Wikipedia,
 the company's own website and web search. It sorts every person by department and seniority and draws a
 chart you can explore, edit and export. Import your CSV or JSON directory to complete it.
 
@@ -23,7 +23,7 @@ chart you can explore, edit and export. Import your CSV or JSON directory to com
 ## Quick start
 
 1. Download the zip for your system from the [Releases](../../releases) page and unzip it.
-2. Double-click `OrgScrapper.exe` on Windows, or start `OrgScrapper` on macOS and Linux
+2. Double-click `OrgFinder.exe` on Windows, or start `OrgFinder` on macOS and Linux
    (details below).
 3. Your browser opens. Click **Open the demo company** to look around, or type a company name and
    press Enter.
@@ -51,9 +51,9 @@ inside the zip viewer), and start the program:
 
 | System | File | How to start |
 |---|---|---|
-| Windows | `OrgScrapper-windows.zip` | Double-click `OrgScrapper.exe`. If Windows shows *Windows protected your PC*, click *More info → Run anyway* (the program is not code-signed). |
-| macOS | `OrgScrapper-macos.zip` | The first time, right-click `OrgScrapper` → *Open*. If macOS refuses, open *System Settings → Privacy & Security → Open Anyway*. |
-| Linux | `OrgScrapper-linux.zip` | `./OrgScrapper` in a terminal |
+| Windows | `OrgFinder-windows.zip` | Double-click `OrgFinder.exe`. If Windows shows *Windows protected your PC*, click *More info → Run anyway* (the program is not code-signed). |
+| macOS | `OrgFinder-macos.zip` | The first time, right-click `OrgFinder` → *Open*. If macOS refuses, open *System Settings → Privacy & Security → Open Anyway*. |
+| Linux | `OrgFinder-linux.zip` | `./OrgFinder` in a terminal |
 
 A browser tab opens by itself. Keep the program's window open while you use the app, and close it to
 stop. The zip also holds a bilingual quick-start guide (`LISEZMOI - README.txt`), an example
@@ -65,9 +65,9 @@ Download or clone this repository, then:
 
 | System | How to start |
 |---|---|
-| Windows | Double-click `OrgScrapper.bat` |
-| macOS | Double-click `OrgScrapper.command` (the first time: right-click → *Open*), or run `sh orgscrapper.sh` |
-| Linux | `sh orgscrapper.sh` |
+| Windows | Double-click `OrgFinder.bat` |
+| macOS | Double-click `OrgFinder.command` (the first time: right-click → *Open*), or run `sh orgfinder.sh` |
+| Linux | `sh orgfinder.sh` |
 
 The first start creates a private Python environment in `.venv` and installs the dependencies (about a
 minute). Later starts take a few seconds. If Python is missing, the launcher says where to get it.
@@ -82,11 +82,11 @@ python -m venv .venv
 
 ### Port already in use?
 
-You don't need to do anything. If port 8000 is busy, OrgScrapper picks the next free port
+You don't need to do anything. If port 8000 is busy, OrgFinder picks the next free port
 (8001, 8002…) and prints the address it is using:
 
 ```
-  OrgScrapper 1.1.0 running at http://127.0.0.1:8001 (port 8000 was busy)
+  OrgFinder 1.1.0 running at http://127.0.0.1:8001 (port 8000 was busy)
 ```
 
 You can also choose a port yourself: `python app.py --port 9000`.
@@ -98,9 +98,9 @@ You can also choose a port yourself: `python app.py --port 9000`.
 | `--no-browser` | off | Don't open a browser tab |
 | `--searxng-url URL` | `http://127.0.0.1:8080` | Default SearXNG URL shown in the app |
 
-The same settings can come from environment variables: `ORGSCRAPPER_PORT`, `ORGSCRAPPER_HOST`,
-`ORGSCRAPPER_NO_BROWSER=1`, `ORGSCRAPPER_SEARXNG_URL`. Two more control the built-in search:
-`ORGSCRAPPER_SEARCH_REGION` (default `us-en`, e.g. `fr-fr`) and `ORGSCRAPPER_SEARCH_BACKENDS`.
+The same settings can come from environment variables: `ORGFINDER_PORT`, `ORGFINDER_HOST`,
+`ORGFINDER_NO_BROWSER=1`, `ORGFINDER_SEARXNG_URL`. Two more control the built-in search:
+`ORGFINDER_SEARCH_REGION` (default `us-en`, e.g. `fr-fr`) and `ORGFINDER_SEARCH_BACKENDS`.
 
 ## Using the app
 
@@ -146,7 +146,7 @@ engines from the same connection, so some of them may block it too.
 ## Optional: SearXNG
 
 [SearXNG](https://docs.searxng.org/) is a free, self-hosted metasearch engine. It is optional. Use it
-if you map companies often and want more stable search results. OrgScrapper needs its **JSON output**
+if you map companies often and want more stable search results. OrgFinder needs its **JSON output**
 enabled, which `searxng/settings.yml` does for you.
 
 ### With Docker (Windows, macOS, Linux)
@@ -264,7 +264,7 @@ are also recognised in German, Spanish, Italian, Portuguese, Dutch, Japanese, Ko
 - **Company website**: at most 5 pages are read, with pauses, and `robots.txt` is respected. Sites that
   build their leadership page with JavaScript, or that refuse automated visits, give no results.
 - Wikipedia and website results are kept in memory for 6 hours, so mapping a company again is fast.
-- **Web search** results come from search-result headlines and snippets. OrgScrapper never opens
+- **Web search** results come from search-result headlines and snippets. OrgFinder never opens
   LinkedIn pages. Titles can be incomplete or out of date.
 
 ## Development
@@ -286,7 +286,7 @@ files.
 
 ```bash
 pip install -r requirements.txt pyinstaller
-python packaging/build.py          # -> dist/OrgScrapper-<windows|macos|linux>.zip
+python packaging/build.py          # -> dist/OrgFinder-<windows|macos|linux>.zip
 ```
 
 `.github/workflows/release.yml` runs the same script on Windows, macOS and Linux and smoke-tests each
@@ -306,9 +306,9 @@ bundled in `static/vendor/`, so the interface itself needs no CDN.
 ├── app.py                        # FastAPI backend: Wikidata, Wikipedia, websites, web search, import, classification, dedup
 ├── requirements.txt
 ├── requirements-dev.txt          # + pytest, for the tests
-├── OrgScrapper.bat               # Windows launcher (source version)
-├── OrgScrapper.command           # macOS launcher (source version)
-├── orgscrapper.sh                # macOS / Linux launcher (source version)
+├── OrgFinder.bat                 # Windows launcher (source version)
+├── OrgFinder.command             # macOS launcher (source version)
+├── orgfinder.sh                  # macOS / Linux launcher (source version)
 ├── sample_team.csv               # example directory to import
 ├── static/index.html             # single-file frontend (plain CSS + D3)
 ├── static/demo.json              # fictional demo company
@@ -317,7 +317,7 @@ bundled in `static/vendor/`, so the interface itself needs no CDN.
 ├── searxng/start-searxng.*       # one-click SearXNG start (Docker)
 ├── packaging/build.py            # builds the zip for the current system
 ├── packaging/QUICKSTART.txt      # bilingual guide shipped in the zip
-├── packaging/orgscrapper.ico     # Windows icon
+├── packaging/orgfinder.ico       # Windows icon
 ├── tests/                        # offline test suite (pytest)
 ├── docs/                         # screenshots
 ├── .github/workflows/tests.yml   # runs the tests on every push
@@ -328,12 +328,12 @@ bundled in `static/vendor/`, so the interface itself needs no CDN.
 
 ## Responsible use
 
-OrgScrapper is meant for mapping your own organisation, client organisations that have authorised the
+OrgFinder is meant for mapping your own organisation, client organisations that have authorised the
 work, and directories you are entitled to process. Most people found through search are private
 individuals:
 
 - Respect the terms of service of the sites behind your search results. LinkedIn's terms prohibit
-  automated scraping. OrgScrapper only reads search-engine results and never fetches LinkedIn pages.
+  automated scraping. OrgFinder only reads search-engine results and never fetches LinkedIn pages.
 - If the GDPR applies to you, document your legal basis, keep exports only as long as needed,
   store them securely and delete them afterwards.
 - Do not use the output for unsolicited contact, mass messaging, or targeting individuals.

@@ -1,18 +1,18 @@
-OrgScrapper {version}
+OrgFinder {version}
 ==========================
 
 FRANÇAIS
 --------
 1. Décompressez ce dossier où vous voulez (ne lancez pas le programme depuis le zip).
-2. Lancez OrgScrapper :
-   - Windows : double-cliquez sur OrgScrapper.exe. Si Windows affiche « Windows a protégé votre
+2. Lancez OrgFinder :
+   - Windows : double-cliquez sur OrgFinder.exe. Si Windows affiche « Windows a protégé votre
      ordinateur », cliquez sur « Informations complémentaires » puis « Exécuter quand même »
      (le programme n'est pas signé numériquement).
-   - macOS : la première fois, faites un clic droit sur OrgScrapper puis « Ouvrir ». Si macOS refuse,
+   - macOS : la première fois, faites un clic droit sur OrgFinder puis « Ouvrir ». Si macOS refuse,
      ouvrez Réglages Système > Confidentialité et sécurité > « Ouvrir quand même ».
-   - Linux : dans un terminal, ./OrgScrapper
+   - Linux : dans un terminal, ./OrgFinder
 3. Votre navigateur s'ouvre sur l'application. Laissez la fenêtre noire ouverte pendant que vous
-   l'utilisez ; fermez-la pour arrêter OrgScrapper.
+   l'utilisez ; fermez-la pour arrêter OrgFinder.
 
 Utilisation : tapez un nom d'entreprise (ou l'adresse de sa page LinkedIn) puis Entrée.
 Pour un organigramme complet, importez votre annuaire (bouton Import, fichier CSV ou JSON) :
@@ -24,20 +24,20 @@ interroger les sources publiques (Wikidata, Wikipédia, sites d'entreprise, rech
 
 Optionnel - moteur de recherche SearXNG (plus de profils trouvés) : installez Docker Desktop,
 puis double-cliquez sur searxng\start-searxng.bat (Windows) ou lancez sh searxng/start-searxng.sh
-(macOS, Linux). Dans OrgScrapper, menu Search : Auto.
+(macOS, Linux). Dans OrgFinder, menu Search : Auto.
 
 
 ENGLISH
 -------
 1. Unzip this folder anywhere (do not run the program from inside the zip).
-2. Start OrgScrapper:
-   - Windows: double-click OrgScrapper.exe. If Windows shows "Windows protected your PC", click
+2. Start OrgFinder:
+   - Windows: double-click OrgFinder.exe. If Windows shows "Windows protected your PC", click
      "More info" then "Run anyway" (the program is not code-signed).
-   - macOS: the first time, right-click OrgScrapper and choose "Open". If macOS refuses, open
+   - macOS: the first time, right-click OrgFinder and choose "Open". If macOS refuses, open
      System Settings > Privacy & Security > "Open Anyway".
-   - Linux: in a terminal, ./OrgScrapper
+   - Linux: in a terminal, ./OrgFinder
 3. Your browser opens the app. Keep the black window open while you use it; close it to stop
-   OrgScrapper.
+   OrgFinder.
 
 Usage: type a company name (or its LinkedIn page address) and press Enter.
 For a complete chart, import your directory (Import button, CSV or JSON file):
@@ -49,6 +49,6 @@ Wikipedia, company websites, web search).
 
 Optional - SearXNG search engine (finds more profiles): install Docker Desktop, then double-click
 searxng\start-searxng.bat (Windows) or run sh searxng/start-searxng.sh (macOS, Linux).
-In OrgScrapper, Search menu: Auto.
+In OrgFinder, Search menu: Auto.
 
 Free and open-source software, MIT licence (see LICENSE.txt).

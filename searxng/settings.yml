@@ -1,4 +1,4 @@
-# SearXNG configuration for OrgScrapper (local, private instance).
+# SearXNG configuration for OrgFinder (local, private instance).
 # Docs: https://docs.searxng.org/admin/settings/index.html
 use_default_settings:
   engines:
@@ -9,14 +9,14 @@ use_default_settings:
       - yahoo
 
 general:
-  instance_name: "OrgScrapper SearXNG"
+  instance_name: "OrgFinder SearXNG"
   debug: false
 
 search:
   safe_search: 0
   autocomplete: ""
   default_lang: "all"
-  # "json" is REQUIRED: OrgScrapper calls /search?format=json. Without it SearXNG answers HTTP 403.
+  # "json" is REQUIRED: OrgFinder calls /search?format=json. Without it SearXNG answers HTTP 403.
   formats:
     - html
     - json
@@ -27,7 +27,7 @@ server:
   # This value is public (it is in the repository). The docker commands in README.md override it
   # with a random SEARXNG_SECRET; on a Linux install, replace it with: openssl rand -hex 32
   secret_key: "b85d9459619cd7dd73d7936fcd79ff5e0740a75eb03608d626b1ddc90faf49d2"
-  # The bot limiter would block OrgScrapper's scripted queries (HTTP 429). Safe here: the
+  # The bot limiter would block OrgFinder's scripted queries (HTTP 429). Safe here: the
   # container only listens on 127.0.0.1 (see the docker run command in README.md).
   limiter: false
   public_instance: false
