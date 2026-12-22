@@ -1514,6 +1514,18 @@ def _works_at(core: str, content: str) -> bool:
                           fold(content)))
 
 
+def _mentions_company(core: str, name: str, text: str) -> bool:
+    """The company appears as a whole word in the text, outside the person's own name.
+
+    Someone called 'Yneos Benites' (or whose profile URL is /in/yneos-...) is not an employee of Yneos.
+    """
+    f = fold(text)
+    folded_name = fold(name).strip()
+    if folded_name:
+        f = f.replace(folded_name, " ")
+    return bool(re.search(rf"(?<!\w){re.escape(core)}(?!\w)", f))
+
+
 def clean_role(role: str, core: str) -> str:
     """'Sales Upsell chez Acme' / 'Legal Counsel Acme' / 'Data Engineer @Acme ...' -> the bare title."""
     c = re.escape(core)
@@ -1565,9 +1577,6 @@ def parse_linkedin_result(item: dict, company: str, dept_hint: str, source: str)
         # Only the first title belongs to this URL; the snippet mixes several people, so drop it.
         raw_title, content = first_title, ""
     core = company_core(company)
-    if core not in fold(f"{raw_title} {content} {item.get('url', '')}"):
-        return None  # result is not about this company
-
     title = _LINKEDIN_SUFFIX_RE.sub("", raw_title).strip()
     parts = [p.strip() for p in _TITLE_SPLIT_RE.split(title) if p.strip()]
     if not parts:
@@ -1575,6 +1584,8 @@ def parse_linkedin_result(item: dict, company: str, dept_hint: str, source: str)
     name = parts[0]
     if len(name) > 80 or "linkedin" in fold(name):
         return None
+    if not _mentions_company(core, name, " ".join(parts[1:]) + " " + content):
+        return None  # result is not about this company
     rest = [p for p in parts[1:] if company_core(p) != core]
     role = rest[0] if rest else ""
     employer = _EMPLOYER_RE.search(role)

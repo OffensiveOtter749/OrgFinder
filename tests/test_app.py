@@ -93,6 +93,25 @@ def test_parse_linkedin_result(A, title, body, expected):
     assert (p["name"], p["role"], p["snippet"]) == expected
 
 
+@pytest.mark.parametrize("url, title, body", [
+    # The company name is only the person's own name, in the title, the snippet and the URL.
+    ("https://es.linkedin.com/in/acme-benites-338863234", "Acme Benites - -- | LinkedIn",
+     "Mira el perfil de Acme Benites en LinkedIn, una red profesional."),
+    ("https://www.linkedin.com/in/iacme", "iAcme ACME - Netsurfer | LinkedIn",
+     "Netsurfer \u00b7 Experience: Clear/Dark \u00b7 View iAcme ACME's profile on LinkedIn."),
+    # Only inside another word.
+    ("https://www.linkedin.com/in/ann-lee/", "Ann Lee - CFO - Acmetronics | LinkedIn", "bio"),
+])
+def test_linkedin_result_from_another_company_is_dropped(A, url, title, body):
+    assert A.parse_linkedin_result({"url": url, "title": title, "content": body}, "Acme", A.SALES, "Web") is None
+
+
+def test_linkedin_result_found_through_the_snippet(A):
+    p = A.parse_linkedin_result({"url": L, "title": "Ann Lee - Founder | LinkedIn",
+                                 "content": "Acme is a startup building security tools."}, "Acme", A.SALES, "Web")
+    assert p["name"] == "Ann Lee"
+
+
 # ---------------------------------------------------------------- mapping with SearXNG
 def test_map_with_searxng(client, searx):
     r = client.post("/api/map", json={"company": "https://www.linkedin.com/company/acme/",
